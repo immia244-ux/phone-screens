@@ -1,0 +1,16 @@
+{
+  "version": "1.0.0",
+  "name": "폰 화면",
+  "identifier": "phone_screens",
+  "author": "me",
+  "description": "등장인물의 단톡방, AI 대화, 사진첩, 비공개 탭, 메모, 속마음을 휴대폰 화면처럼 보여 줍니다.",
+  "permissions": [
+    "interceptor",
+    "generation",
+    "chat_mutation",
+    "regex_scripts"
+  ],
+  "entry_backend": "backend.js",
+  "entry_frontend": "frontend.js",
+  "minimum_lumiverse_version": "1.3.0"
+}
