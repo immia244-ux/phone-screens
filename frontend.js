@@ -622,7 +622,7 @@ function setupCard(ctx, wall, open) {
     if (w.mini) { b.classList.add("mini"); const q = el("div", "q"), n = (d.text ? 1 : 0) + (d.post ? 1 : 0); q.append(el("b", "", [d.date, d.time].filter(Boolean).join(", ")), el("span", "", d.place)); b.append(el("div", "p"), q); if (n) b.append(el("div", "c", String(n))); b.insertAdjacentHTML("beforeend", svg("go")); }
     else {
       const t = el("div", "t"), c = el("b", "", bare(d.time)), ap = /AM|PM|오전|오후/i.exec(d.time)?.[0], s = d.text || d.post; if (ap) c.append(el("i", "", ap)); t.append(c, el("span", "", d.place)); b.append(t);
-      if (s) { const n = el("div", "n"), i = el("span", "ic"), x = el("span"); n.dataset.go = d.text ? "sms" : "post"; i.style.setProperty("--i", d.text ? "#1f9d4d" : "#f0561d"); i.innerHTML = svg(d.text ? "sms" : "red"); x.append(el("b", "", d.text ? s.n : s.sub), el("em", "", d.text ? s.text : s.title)); n.append(i, x); b.append(n); }
+      if (s) { const n = el("div", "n"), i = el("span", "ic"), x = el("span"); n.dataset.go = d.text ? "sms" : "post"; i.style.setProperty("--i", d.text ? "#4fa877" : "#ec5a48"); i.innerHTML = svg(d.text ? "sms" : "red"); x.append(el("b", "", d.text ? s.n : s.sub), el("em", "", d.text ? s.text : s.title)); n.append(i, x); b.append(n); }
     }
     b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); open(d, e.target.closest?.("[data-go]")?.dataset.go || ""); });
     b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(d, ""); } });
@@ -676,7 +676,7 @@ export function setup(ctx) {
   const pic = (k) => { const s = el("span"); s.innerHTML = svg(k); return s.firstElementChild; };
   const tile = (k, c, j) => { const s = el("span", "pn-i"); s.style.setProperty("--i", c); if (j) s.style.setProperty("--j", j); s.append(pic(k)); return s; };
   const go = (p) => { page = p; error = ""; tip = ""; sheet = view = ""; editing = null; pick = ""; koTap.clear(); render(true); };
-  const TILES = [["red", "Reddit", "#f0561d", () => { if (now?.post) saw2("p", now.post.title); go("reddit"); }], ["sms", "Messages", "#1f9d4d", () => openSms("")], ["ppl", "People", "#6f55c8", () => go("people")], ["cal", "Calendar", "#ffffff", () => go("cal"), "#d92f62"], ["pic", "Photos", "#e2567f", () => whose("photos")], ["note", "Notes", "#c98a10", () => whose("notes")], ["eye", "Private", "#33303b", () => whose("private")], ["wall", "Wallpaper", "#4b8fd6", () => { const w = wall.get(); draft = { id: w.id, ink: w.ink, dim: w.dim, pos: w.pos, mini: w.mini }; go("wall"); }]];
+  const TILES = [["red", "Reddit", "#ec5a48", () => { if (now?.post) saw2("p", now.post.title); go("reddit"); }], ["sms", "Messages", "#4fa877", () => openSms("")], ["ppl", "People", "#9a82dc", () => go("people")], ["cal", "Calendar", "#ffffff", () => go("cal"), "#d92f62"], ["pic", "Photos", "#ee7299", () => whose("photos")], ["note", "Notes", "#ef8f73", () => whose("notes")], ["eye", "Private", "#6a2740", () => whose("private")], ["wall", "Wallpaper", "#5fa3d9", () => { const w = wall.get(); draft = { id: w.id, ink: w.ink, dim: w.dim, pos: w.pos, mini: w.mini }; go("wall"); }]];
   function whose(a) { go("apps"); pick = a; render(true); }
   // 문자는 '내 단축어 + 문자' 확장이 연다
   function openSms(name) {
@@ -701,7 +701,7 @@ export function setup(ctx) {
     lockSeen.add(`${chat}|${now?.date}${now?.time}`);
     const k = el("div", "pn-k"), s = el("small"), n = el("div", "pn-n"); s.append(pic("pin"), document.createTextNode(now?.place || "")); k.append(el("p", "", now?.date || ""), el("h1", "", bare(now?.time || "")), s);
     const add = (i, c, t, r, m, fn) => { const b = button("", undefined, fn), x = el("span"), h = el("b", "", t); h.append(el("i", "", r)); x.append(h, el("em", "", m)); b.append(tile(i, c), x); n.append(b); };
-    if (now?.text) add("sms", "#1f9d4d", now.text.n, "now", now.text.text, () => { go("home"); openSms(now.text.n); }); if (now?.post) add("red", "#f0561d", now.post.sub, "now", now.post.title, () => openPost(now.post.title));
+    if (now?.text) add("sms", "#4fa877", now.text.n, "now", now.text.text, () => { go("home"); openSms(now.text.n); }); if (now?.post) add("red", "#ec5a48", now.post.sub, "now", now.post.title, () => openPost(now.post.title));
     const f = el("div", "pn-f"), w = now?.with || []; if (w.length) f.append(faces(), el("span", "", w.length > 1 ? `${w.slice(0, -1).map((p) => p.n.split(" ")[0]).join(", ")} and ${w[w.length - 1].n.split(" ")[0]} are here` : `${w[0].n.split(" ")[0]} is here`));
     return [bar(), k, button("pn-tap", undefined, () => go("home"), "홈 화면 열기"), n, f, homeBar(() => go("home"), "홈 화면 열기")];
   }
