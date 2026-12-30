@@ -2,31 +2,32 @@
 const CSS = `[data-spindle-tag-display-key^="ph-"],.phx{--ac:var(--lumiverse-primary,#d92f62);--base:#fff;--gb:color-mix(in srgb,var(--ac) 8%,#fff);--gh:color-mix(in srgb,var(--ac) 24%,#fff);--gl:color-mix(in srgb,var(--ac) 30%,#fff);--go:color-mix(in srgb,var(--ac) 21%,#fff);--gp:color-mix(in srgb,var(--ac) 40%,#fff);--gt:#1d1519;--gm:#5c5257;--mix:17%;--tint:27%;--h0:#ff8a4c;--h1:#35c98a;--h2:#9a7bff;--h3:#ff6fa8;--h4:#45b5ee;--h5:#f3c12f;--g0:#a83a12;--g1:#17703a;--g2:#6a3fc4;--g3:#b0206a;--g4:#1b6385;--g5:#7a5a00}
 html[data-theme-mode="dark"] [data-spindle-tag-display-key^="ph-"],html[data-theme-mode="dark"] .phx{--base:#17141a;--gb:color-mix(in srgb,var(--ac) 14%,#121014);--gh:color-mix(in srgb,var(--ac) 38%,#241f28);--gl:color-mix(in srgb,var(--ac) 36%,#3a343f);--go:color-mix(in srgb,var(--ac) 24%,#1a171c);--gp:color-mix(in srgb,var(--ac) 48%,#17141a);--gt:#fdf8fa;--gm:#d2c7cd;--mix:26%;--tint:40%;--g0:#ffab85;--g1:#7fdca2;--g2:#c5b0ff;--g3:#ff9dc8;--g4:#8bd2f3;--g5:#ecca5c}
 
-.phx{--ink:#1b1418;--mut:#6a5f65;--card:#fff;position:fixed;inset:0;z-index:10001;display:grid;place-items:center;padding:20px;background:rgba(15,8,14,.5);font:16px/1.45 var(--lumiverse-font-family,system-ui,sans-serif);color:var(--ink);word-break:keep-all;overflow-wrap:anywhere;text-align:left}
-html[data-theme-mode="dark"] .phx{--ink:#fdf8fa;--mut:#cbbfc6;--card:#2a252c}
+.phx{--ink:#1d1d1f;--mut:#66666c;--card:#fff;--page:#f2f2f7;--fill:#f2f2f7;--line:#dcdce1;--blue:#0a70eb;position:fixed;inset:0;z-index:10001;display:grid;place-items:center;padding:20px;background:rgba(15,8,14,.5);font:16px/1.45 var(--lumiverse-font-family,system-ui,sans-serif);color:var(--ink);word-break:keep-all;overflow-wrap:anywhere;text-align:left}
+html[data-theme-mode="dark"] .phx{--ink:#f5f5f7;--mut:#a1a1a8;--card:#1c1c1e;--page:#000;--fill:#2c2c2e;--line:#3a3a3d}
 .phx[hidden]{display:none}
 .phx *{box-sizing:border-box}
 .phx button,.phx input,.phx textarea{font:inherit;color:inherit}
 .phx button{border:0;background:none;padding:0;cursor:pointer}
 .phx button:focus-visible,.phx input:focus-visible,.phx textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .phx svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ph-w{position:relative;display:flex;flex-direction:column;width:min(440px,100%);height:min(800px,100%);overflow:hidden;border-radius:30px;background:linear-gradient(165deg,color-mix(in srgb,var(--ac) 34%,var(--base)),color-mix(in srgb,var(--ac) 12%,var(--base)) 62%)}
+.ph-w{position:relative;display:flex;flex-direction:column;width:min(440px,100%);height:min(800px,100%);overflow:hidden;border-radius:30px;background:var(--page)}
 .ph-t{flex:none;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;min-height:60px;padding:8px}
 .ph-t h2{margin:0;text-align:center;font-size:18px;line-height:1.3;font-weight:700}
 .ph-t button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%}
 .ph-m{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 18px calc(24px + env(safe-area-inset-bottom,0px))}
 .ph-m h3{margin:6px 2px 12px;font-size:16px;font-weight:700}
-.ph-p{display:flex;gap:14px;margin:0 -18px 26px;padding:3px 18px 4px;overflow-x:auto;scrollbar-width:none}
+.ph-p{display:flex;gap:14px;margin:0 -18px 22px;padding:6px 20px 4px;overflow-x:auto;scrollbar-width:none}
 .ph-p button{flex:none;width:68px;text-align:center;font-size:14px;line-height:1.3}
 .ph-f{display:grid;place-items:center;width:62px;height:62px;margin:0 auto 6px;border-radius:50%;overflow:hidden;background:var(--card);font-size:22px;font-weight:700}
 .ph-f img{width:100%;height:100%;object-fit:cover}
 .ph-p [aria-pressed=true]{font-weight:700}
-.ph-p [aria-pressed=true] .ph-f{box-shadow:0 0 0 3px var(--ink)}
-.ph-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 8px}
-.ph-g button{text-align:center;font-size:14.5px;font-weight:600}
+.ph-p [aria-pressed=true] .ph-f{box-shadow:0 0 0 3px var(--page),0 0 0 5.5px var(--blue)}
+.ph-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 8px;padding:22px 10px 20px;border-radius:24px;background:var(--card)}
+.ph-g button{text-align:center;font-size:14.5px;font-weight:500}
 .ph-i{position:relative;display:grid;place-items:center;width:70px;height:70px;margin:0 auto 7px;border-radius:19px;background:var(--i);color:var(--j,#fff)}
 .phx .ph-i svg{width:34px;height:34px}
-.ph-i b{position:absolute;right:-5px;top:-5px;width:18px;height:18px;border:3px solid color-mix(in srgb,var(--ac) 24%,var(--base));border-radius:50%;background:#ff3b57}
+html[data-theme-mode="dark"] .ph-i{box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.ph-i b{position:absolute;right:-5px;top:-5px;width:18px;height:18px;border:3px solid var(--card);border-radius:50%;background:#ff3b30}
 .ph-s{position:absolute;inset:0;display:flex;align-items:flex-end;background:rgba(15,8,14,.42)}
 .ph-s>div{width:100%;max-height:92%;overflow-y:auto;padding:22px 20px calc(20px + env(safe-area-inset-bottom,0px));border-radius:28px 28px 0 0;background:var(--card)}
 .ph-s header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
@@ -34,15 +35,15 @@ html[data-theme-mode="dark"] .phx{--ink:#fdf8fa;--mut:#cbbfc6;--card:#2a252c}
 .phx .ph-s header svg{width:27px;height:27px}
 .ph-s header b{display:block;font-size:20px;line-height:1.3}
 .ph-s header small,.ph-c small{display:block;font-size:14px;line-height:1.45;color:var(--mut)}
-.ph-c{display:block;width:100%;margin-bottom:10px;padding:14px 18px 15px!important;border-radius:18px;background:color-mix(in srgb,var(--ac) 18%,var(--card))!important;text-align:left}
-.ph-c.on{background:color-mix(in srgb,var(--ac) 42%,var(--card))!important}
+.ph-c{display:block;width:100%;margin-bottom:10px;padding:14px 18px 15px!important;border-radius:18px;background:var(--fill)!important;text-align:left}
+.ph-c.on{background:var(--blue)!important;color:#fff!important}.ph-c.on small{color:#fff!important}
 .ph-c b{display:block;font-size:17px}
 .ph-r{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.ph-r button,.ph-b{min-height:44px;padding:8px 18px!important;border-radius:99px;background:color-mix(in srgb,var(--ac) 14%,var(--card))!important;font-weight:600}
-.ph-r .go,.ph-b.go{background:color-mix(in srgb,var(--ac) 44%,var(--card))!important}
-.ph-s textarea{display:block;width:100%;height:min(46vh,380px);padding:14px 16px;border:1px solid color-mix(in srgb,var(--ac) 34%,var(--card));border-radius:16px;background:transparent;font-size:16px;line-height:1.6;resize:none}
+.ph-r button,.ph-b{min-height:44px;padding:8px 18px!important;border-radius:99px;background:var(--fill)!important;font-weight:600}.ph-m .ph-b{background:var(--card)!important}
+.ph-r .go,.phx .ph-b.go{background:var(--blue)!important;color:#fff!important}
+.ph-s textarea{display:block;width:100%;height:min(46vh,380px);padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:transparent;font-size:16px;line-height:1.6;resize:none}
 .ph-n{display:flex;gap:8px;margin-top:4px}
-.ph-n input{flex:1;min-width:0;min-height:46px;padding:8px 16px;border:1px solid color-mix(in srgb,var(--ac) 34%,var(--card));border-radius:99px;background:transparent;font-size:16px}
+.ph-n input{flex:1;min-width:0;min-height:46px;padding:8px 16px;border:1px solid var(--line);border-radius:99px;background:transparent;font-size:16px}
 .ph-e{margin:0 0 16px;padding:12px 16px;border-radius:16px;background:#fde8eb;color:#8c1428;font-size:14.5px}
 .ph-e button{margin-top:8px;min-height:40px;padding:6px 16px!important;border-radius:99px;background:#8c1428!important;color:#fff!important;font-weight:600}
 .ph-l{padding:70px 20px;text-align:center;font-size:16px}
@@ -58,6 +59,18 @@ html[data-theme-mode="dark"] .phx{--ink:#fdf8fa;--mut:#cbbfc6;--card:#2a252c}
 .ph-btn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:600px){.phx{padding:0}.ph-w{width:100%;height:100%;border-radius:0}.ph-t{padding-top:calc(8px + env(safe-area-inset-top,0px))}}
 @media (max-width:350px){.ph-g{gap:18px 2px}}
+/* 채팅 글씨 크기를 따라간다. 입력칸은 진짜 크기를 16px로 두고 보이는 크기만 줄인다(아이폰 확대 방지). */
+.ph-m{zoom:var(--phk,1)}
+.phx .ph-v{zoom:1}
+.ph-t h2{font-size:calc(18px*var(--phk,1))}
+.ph-s>div{font-size:calc(16px*var(--phk,1))}
+.ph-s header b{font-size:calc(20px*var(--phk,1))}
+.ph-s header small,.ph-c small{font-size:calc(14px*var(--phk,1))}
+.ph-c b{font-size:calc(17px*var(--phk,1))}
+.ph-s .ph-e{font-size:calc(14.5px*var(--phk,1))}
+.ph-fit{position:relative;display:block;height:min(46vh,380px)}
+.ph-n .ph-fit{flex:1;min-width:0;height:46px}
+.phx .ph-fit>textarea,.phx .ph-fit>input{position:absolute;left:0;top:0;width:calc(100%/var(--phk,1));height:calc(100%/var(--phk,1));min-height:0;max-width:none;font-size:16px!important;transform:scale(var(--phk,1));transform-origin:0 0}
 `;
 // ===== 폰 화면 그리기: 채팅 속 화면과 폰 훔쳐보기가 같이 쓴다 =====
 const VIEW_CSS = `
@@ -414,7 +427,7 @@ export function parseGroup(raw) {
   return out.filter((x) => x.text || x.photo).slice(0, 80);
 }
 const hash = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; return h.toString(36); };
-const GROUP_CSS = `:host{display:block!important;aspect-ratio:auto!important;margin:20px 0!important}
+const GROUP_CSS = `:host{zoom:var(--phk,1);display:block!important;aspect-ratio:auto!important;margin:20px 0!important}
 *{box-sizing:border-box;margin:0}
 .p{max-width:430px;margin:0 auto;overflow:hidden;border:1px solid var(--gl);border-radius:28px;background:var(--gb);color:var(--gt);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Pretendard,system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;text-align:left;text-indent:0;letter-spacing:0;white-space:normal}
 .p.dev{max-width:402px;border:6px solid #0a0a0b;border-radius:48px;background:none;outline:1px solid #7c7c86;outline-offset:-1px}
@@ -554,8 +567,24 @@ const APPS = [
   ["dream", "망상", "진지해서 더 웃긴 상상", "dream", "#5a3f9e"],
 ];
 export const token = (name, who) => `📱[${name}${who ? ` · ${who}` : ""}] `;
+const shrink = (n) => { const w = document.createElement("span"); w.className = "ph-fit"; w.append(n); return w; };
+// 채팅 글씨 크기를 재서 폰 화면 전체를 거기에 맞춘다 (기준 16px)
+function setupSize() {
+  const doc = document.documentElement; let timer = 0;
+  const measure = () => {
+    timer = 0;
+    try {
+      const p = document.querySelector('[class*="_prose_"] p') || document.querySelector('[data-component="MessageContent"]'), fs = p ? parseFloat(getComputedStyle(p).fontSize) : 0;
+      if (!(fs >= 9 && fs <= 32)) return;
+      const k = String(Math.round(Math.min(1.4, Math.max(0.7, fs / 16)) * 1000) / 1000); if (doc.style.getPropertyValue("--phk") !== k) doc.style.setProperty("--phk", k);
+    } catch { /* 못 재면 원래 크기 */ }
+  };
+  const soon = () => { if (!timer) timer = setTimeout(measure, 250); }, a = new MutationObserver(soon), b = new MutationObserver(soon);
+  a.observe(document.body, { childList: true, subtree: true }); b.observe(doc, { attributes: true, attributeFilter: ["class", "data-theme-mode", "style"] }); measure();
+  return { measure, dispose() { clearTimeout(timer); a.disconnect(); b.disconnect(); doc.style.removeProperty("--phk"); } };
+}
 export function setup(ctx) {
-  const composer = ctx.composer, offs = [ctx.dom.addStyle(CSS)];
+  const composer = ctx.composer, size = setupSize(), offs = [ctx.dom.addStyle(CSS), size.dispose];
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const root = el("div", "phx"); root.hidden = true; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "폰 화면"); document.body.append(root);
   let chat = null, open = false, people = [], en = {}, phones = {}, fresh = {}, busy = [], edits = {}, ko = false, loading = false, need = false, error = "", who = "", sheet = "", view = "", editing = null, asking = false, extra = {}, defaults = {};
@@ -571,7 +600,7 @@ export function setup(ctx) {
   function face(n) { const f = el("span", "ph-f"), src = n && faceOf(n); if (src) { const i = el("img"); i.alt = ""; i.src = src; f.append(i); } else if (n) f.textContent = n[0].toUpperCase(); else f.append(ic("dream2")); return f; }
   function icon(a, badge) { const i = el("span", "ph-i"); i.style.setProperty("--i", a[4]); if (a[5]) i.style.setProperty("--j", a[5]); i.append(ic(a[3])); if (badge) i.append(el("b")); return i; }
   function show() {
-    const id = composer.getState().chatId; if (!id) return;
+    const id = composer.getState().chatId; if (!id) return; size.measure();
     if (chat !== id) { people = []; en = {}; phones = {}; fresh = {}; who = ""; }
     chat = id; open = true; loading = true; error = ""; sheet = view = ""; editing = null; root.hidden = false; send({ type: "ph_open" }); render();
   }
@@ -600,13 +629,13 @@ export function setup(ctx) {
     const s = el("div", "ph-s"), b = el("div"), h = el("header"), t = el("div"); s.addEventListener("click", (e) => { if (e.target === s) { sheet = ""; editing = null; render(); } });
     if (sheet === "add") {
       const n = el("div", "ph-n"), i = el("input"), go = () => { const v = i.value.replace(/[\[\]·<>"]/g, "").trim().slice(0, 40); if (!v) return; if (!all().includes(v)) (extra[chat] ||= []).push(v); who = v; sheet = ""; render(); };
-      i.type = "text"; i.placeholder = "이름"; i.setAttribute("aria-label", "인물 이름"); i.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) go(); }); t.append(el("b", "", "누구 폰이에요?"), el("small", "", "목록에 없는 사람도 이름을 적으면 볼 수 있어요.")); h.append(t); n.append(i, button("ph-b go", "고르기", go)); b.append(h, n); s.append(b); return s;
+      i.type = "text"; i.placeholder = "이름"; i.setAttribute("aria-label", "인물 이름"); i.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) go(); }); t.append(el("b", "", "누구 폰이에요?"), el("small", "", "목록에 없는 사람도 이름을 적으면 볼 수 있어요.")); h.append(t); n.append(shrink(i), button("ph-b go", "고르기", go)); b.append(h, n); s.append(b); return s;
     }
     const a = app(sheet); t.append(el("b", "", a[1]), el("small", "", editing === null ? `${who || (a[0] === "group" ? "방에 있는 사람 중 아무나" : "아무나")}. ${a[2]}` : "AI에게 이렇게 부탁해요. 수위나 말투를 마음대로 바꿔도 돼요.")); h.append(icon(a), t); b.append(h);
     if (editing !== null) {
       const ta = el("textarea"); ta.value = editing; ta.setAttribute("aria-label", "부탁할 내용"); ta.addEventListener("input", () => { editing = ta.value; });
       const r = el("div", "ph-r"); r.append(button("go", "저장", () => { send({ type: "ph_edit", app: sheet, text: editing }); editing = null; render(); }), button("", "취소", () => { editing = null; render(); })); if (edits[sheet]) r.append(button("", "원래대로", () => { send({ type: "ph_edit", app: sheet, text: "" }); editing = null; render(); }));
-      b.append(ta, r); s.append(b); return s;
+      b.append(shrink(ta), r); s.append(b); return s;
     }
     const inS = button("ph-c on", undefined, () => put(a)), sneak = button("ph-c", undefined, () => peek(a[0])), has = !!phones[who]?.[a[0]];
     inS.append(el("b", "", "이야기에 넣기"), el("small", "", "입력창에 표시가 들어가요. 보내면 다음 답장에 화면이 떠요."));
