@@ -558,7 +558,7 @@ export function setup(ctx) {
   const composer = ctx.composer, offs = [ctx.dom.addStyle(CSS)];
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const root = el("div", "phx"); root.hidden = true; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "폰 화면"); document.body.append(root);
-  let chat = null, open = false, people = [], en = {}, phones = {}, busy = [], edits = {}, ko = false, loading = false, need = false, error = "", who = "", sheet = "", view = "", editing = null, asking = false, extra = {}, defaults = {};
+  let chat = null, open = false, people = [], en = {}, phones = {}, fresh = {}, busy = [], edits = {}, ko = false, loading = false, need = false, error = "", who = "", sheet = "", view = "", editing = null, asking = false, extra = {}, defaults = {};
   const seen = new Set(), art = setupArt(ctx), inChat = setupChat(ctx, el, art, (v) => { ko = v; render(); });
   const dark = () => document.documentElement.getAttribute("data-theme-mode") === "dark";
   const cid = () => { try { const c = ctx.getActiveChat(); return c.chatId === chat ? c.characterId || "" : ""; } catch { return ""; } };
@@ -572,7 +572,7 @@ export function setup(ctx) {
   function icon(a, badge) { const i = el("span", "ph-i"); i.style.setProperty("--i", a[4]); if (a[5]) i.style.setProperty("--j", a[5]); i.append(ic(a[3])); if (badge) i.append(el("b")); return i; }
   function show() {
     const id = composer.getState().chatId; if (!id) return;
-    if (chat !== id) { people = []; en = {}; phones = {}; who = ""; }
+    if (chat !== id) { people = []; en = {}; phones = {}; fresh = {}; who = ""; }
     chat = id; open = true; loading = true; error = ""; sheet = view = ""; editing = null; root.hidden = false; send({ type: "ph_open" }); render();
   }
   function shut() { open = false; root.hidden = true; root.replaceChildren(); }
@@ -591,7 +591,7 @@ export function setup(ctx) {
     const m = el("div", "ph-m"), row = el("div", "ph-p"), grid = el("div", "ph-g");
     for (const n of ["", ...all()]) { const b = button("", undefined, () => { who = n; error = ""; render(); }); b.append(face(n), document.createTextNode(label(n))); b.setAttribute("aria-pressed", String(who === n)); row.append(b); }
     const add = button("", undefined, () => { sheet = "add"; render(); }), f = el("span", "ph-f"); f.append(ic("plus")); add.append(f, document.createTextNode("직접 적기")); row.append(add);
-    for (const a of APPS) { const b = button("", undefined, () => { sheet = a[0]; error = ""; render(); }); b.append(icon(a, !!phones[who]?.[a[0]]), document.createTextNode(a[1])); grid.append(b); }
+    for (const a of APPS) { const b = button("", undefined, () => { sheet = a[0]; error = ""; render(); }); b.append(icon(a, !!fresh[`${who}|${a[0]}`]), document.createTextNode(a[1])); grid.append(b); }
     m.append(...note(), el("h3", "", "누구 폰을 볼까요?"), row, el("h3", "", who ? `${who}의 폰` : "앱을 골라 주세요"), grid);
     if (loading && !people.length && !need) m.append(el("p", "ph-k", "인물을 불러오는 중이에요…"));
     return [top("폰 화면"), m];
@@ -614,6 +614,10 @@ export function setup(ctx) {
     const r = el("div", "ph-r"); r.append(button("", edits[a[0]] ? "부탁할 내용 고치기 (고침)" : "부탁할 내용 고치기", () => { editing = edits[sheet] || defaults[sheet] || ""; render(); }));
     b.append(...note(), ...(inChat.ok ? [inS] : []), sneak, r); s.append(b); return s;
   }
+  function saw() { // 화면에 실제로 떴을 때만 본 것으로 친다
+    const k = `${who}|${view}`; if (!view || busy.includes(k) || !phones[who]?.[view] || !fresh[k]) return;
+    delete fresh[k]; send({ type: "ph_seen", app: view, who });
+  }
   function peekView() {
     const a = app(view), m = el("div", "ph-m"), raw = phones[who]?.[view], wait = busy.includes(`${who}|${view}`);
     if (wait) { const w = el("div", "ph-l"); w.setAttribute("role", "status"); w.append(el("i"), el("i"), el("i"), el("div", "", "몰래 여는 중이에요…")); m.append(w); }
@@ -627,6 +631,7 @@ export function setup(ctx) {
   }
   function render(fresh) {
     if (!open) return;
+    saw();
     const old = root.querySelector(".ph-m"), y = old?.scrollTop || 0, px = root.querySelector(".ph-p")?.scrollLeft || 0, ty = root.querySelector("textarea");
     const caret = ty && document.activeElement === ty ? [ty.selectionStart, ty.scrollTop] : null, w = el("div", "ph-w");
     w.append(...(view ? peekView() : home())); if (sheet && !view) w.append(sheetView()); root.replaceChildren(w);
@@ -646,7 +651,7 @@ export function setup(ctx) {
     if (art.message(m) || inChat.message(m)) return;
     if (m?.chatId !== chat) return;
     if (m.type === "ph_state") {
-      phones = m.phones || {}; busy = m.busy || []; edits = m.edits || {}; defaults = m.defaults || defaults; ko = m.prefs?.ko === true;
+      phones = m.phones || {}; fresh = m.fresh || {}; busy = m.busy || []; edits = m.edits || {}; defaults = m.defaults || defaults; ko = m.prefs?.ko === true;
       if (m.people) { people = m.people; en = m.en || {}; loading = false; need = m.need === true; art.want(chat, all().map((n) => `${koOf(n)}:프로필`)); }
       if (editing === null && sheet !== "add") render();
     } else if (m.type === "ph_error") { error = m.message || "화면을 만들지 못했어요."; if (m.permission) need = true; loading = false; render(); }

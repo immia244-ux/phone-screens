@@ -96,7 +96,7 @@ async function read(userId, file, fallback) {
   cache.set(key, v); return v;
 }
 async function write(userId, file, data) { await spindle.userStorage.setJson(file, { version: 1, data }, { userId }); cache.set(`${userId}:${file}`, data); }
-const EDITS = "edits.json", PREFS = "prefs.json", peekFile = (chatId) => `peek_${safe(chatId)}.json`;
+const EDITS = "edits.json", PREFS = "prefs.json", peekFile = (chatId) => `peek_${safe(chatId)}.json`, newFile = (chatId) => `new_${safe(chatId)}.json`;
 const whatOf = async (userId, id) => { const e = await read(userId, EDITS, {}).catch(() => ({})); return typeof e[id] === "string" && e[id].trim() ? e[id] : APPS[id].what; };
 
 // ===== 인물과 그림 =====
@@ -176,7 +176,7 @@ async function readCard(userId, chatId) {
 const busy = new Set();
 const jobs = (userId, chatId) => [...busy].filter((k) => k.startsWith(`${userId}|${chatId}|`)).map((k) => k.split("|").slice(2).join("|"));
 async function sendState(userId, chatId, extra = {}) {
-  spindle.sendToFrontend({ type: "ph_state", chatId, phones: await read(userId, peekFile(chatId), {}), busy: jobs(userId, chatId), edits: await read(userId, EDITS, {}), prefs: await read(userId, PREFS, {}), ...extra }, userId);
+  spindle.sendToFrontend({ type: "ph_state", chatId, phones: await read(userId, peekFile(chatId), {}), fresh: await read(userId, newFile(chatId), {}), busy: jobs(userId, chatId), edits: await read(userId, EDITS, {}), prefs: await read(userId, PREFS, {}), ...extra }, userId);
 }
 export function errorText(e) {
   const m = e instanceof Error ? e.message : String(e);
@@ -223,6 +223,15 @@ async function open(userId, chatId, characterId) {
   } catch (e) { need = /permission/i.test(String(e?.message)); console.warn("[폰 화면] 카드를 읽지 못함", e); }
   await sendState(userId, chatId, { people: people.slice(0, 24), en, need, defaults: Object.fromEntries(Object.entries(APPS).map(([k, v]) => [k, v.what])) });
 }
+let marking = Promise.resolve();
+function mark(userId, chatId, who, id, on) {
+  return (marking = marking.catch(() => {}).then(async () => {
+    const all = { ...(await read(userId, newFile(chatId), {})) }, key = `${who}|${id}`;
+    if (!!all[key] === on) return;
+    if (on) all[key] = 1; else delete all[key];
+    await write(userId, newFile(chatId), all);
+  }));
+}
 async function handle(msg, userId, sessionId) {
   const chatId = String(msg.chatId || ""), characterId = typeof msg.characterId === "string" ? msg.characterId : "", here = sessionId ? { frontendSessionId: sessionId } : undefined;
   if (!chatId) return;
@@ -243,6 +252,8 @@ async function handle(msg, userId, sessionId) {
     if (text && text !== APPS[id].what.trim()) e[id] = text; else delete e[id];
     await write(userId, EDITS, e); return sendState(userId, chatId);
   }
+  // 빨간 점: 새로 만들고 아직 안 본 화면에만 붙는다
+  if (msg.type === "ph_seen") return mark(userId, chatId, okName(msg.who), id, false);
   if (msg.type !== "ph_make") return;
   const who = okName(msg.who), key = `${userId}|${chatId}|${who}|${id}`;
   if (busy.has(key)) return;
@@ -252,6 +263,7 @@ async function handle(msg, userId, sessionId) {
     const got = await make(userId, chatId, characterId, id, who, (await read(userId, peekFile(chatId), {}))[who]?.[id]);
     const now = await read(userId, peekFile(chatId), {});
     await write(userId, peekFile(chatId), { ...now, [who]: { ...(now[who] || {}), [id]: got } });
+    await mark(userId, chatId, who, id, true);
   } catch (e) {
     console.warn("[폰 화면] 만들지 못함", e);
     spindle.sendToFrontend({ type: "ph_error", chatId, message: errorText(e), permission: /permission/i.test(String(e?.message)) }, userId, here);
