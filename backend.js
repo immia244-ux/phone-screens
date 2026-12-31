@@ -18,6 +18,12 @@ const GUIDE = {
 - 최근 장면에서 들은 말, 신경 쓰이는 사람, 걱정거리에서 검색이 시작된다. 들키면 창피한 야한 검색도 성격에 맞으면 한두 개 섞는다. 제목과 뒷이야기로 웃기고, 내용을 자세히 풀어 쓰지는 않는다.
 - 뒷이야기에는 어디까지 읽다 멈췄는지, 눌렀다 취소했는지, 왜 비공개 창인지 같은 구체적인 흔적을 쓴다.`,
   notes: `- 혼자만 보려고 적은 메모 4개. 할 일, 보내지 못한 문자 초안, 혼잣말, 이상한 목록처럼 종류를 섞는다. 지웠다 다시 쓴 흔적이나 갑자기 끊긴 문장도 좋다. 메모마다 2~5줄.`,
+  pay: `- 카드 내역 7~9건을 최근 것부터 쓴다. 그 가운데 한두 건은 친구와 주고받은 돈, 한 건은 본인이 숨겨 둔 내역이다.
+- 산 물건만 봐도 그날 무슨 일이 있었는지 짐작이 가야 재미있다. 최근 장면에 나온 물건을 언제 어디서 샀는지, 사려다 뺀 것이 무엇인지로 보여 준다. 나머지는 이 사람이 평소에 쓸 만한 평범한 결제다.
+- 날짜와 시각은 장면에 맞추고, 지금 장면보다 늦은 결제는 쓰지 않는다. 그 시각에 그 사람이 정말 거기 있을 수 있어야 한다.
+- 영수증 아래 한마디는 점원이나 가게가 본 사실이다. 짧고 무심할수록 웃기다. 속마음을 풀어 설명하지 않고, 영수증마다 웃기려 들지도 않는다.
+- 숨긴 내역은 들키면 곤란한 마음이나 버릇이 물건으로만 드러나게 한다. 결제했다가 취소한 것도 좋다.
+- 돈을 주고받을 때 붙이는 말은 두 사람 말투 그대로다. 금액은 미국 물가와 이 사람 형편에 맞춘다. 가게 이름은 지어내고 실제 상표는 쓰지 않는다.`,
   mind: `- 겉으로 하는 말과 행동 밑에서 지금 이 순간 굴러가는 생각을 1인칭 독백으로 쓴다. 여섯에서 여덟 토막으로 나누고, 토막마다 세 문장에서 여섯 문장이다.
 - 생각은 정리되어 있지 않다. 딴생각으로 새고, 스스로 말을 뒤집고, 인정하기 싫은 대목에서 말을 돌린다. 욕과 말버릇도 그 사람 그대로다.
 - 본인이 보고 들은 것만 안다. 남의 속마음은 추측할 뿐이고 틀려도 된다.`,
@@ -45,6 +51,17 @@ Caption: words in their voice || 한국어 뜻`,
   notes: `# note title || 한국어 제목
 one line of the note || 한국어 뜻
 (${BOTH})`,
+  pay: `@ Aug 31 | 8:09 PM | food | Shop Name || 한국어 가게 이름
+- 18.00 | what they bought x2 || 한국어 뜻
+- VOID | item taken off the bill || 한국어 뜻
+TIP 6.00
+NOTE one line printed at the bottom || 한국어 뜻
+@ Aug 30 | 2:20 AM | sent 40.00 | Friend's English name || 한국어 이름
+Name: message with the payment || 한국어 뜻
+Name: reply || 한국어 뜻
+(@ 줄 하나가 결제 한 건이다. 날짜는 영어 달 이름 세 글자와 숫자로 쓴다. 세 번째 칸은 food, drink, clothes, flower, car, home, paper, music, film, pet, health, phone 가운데 하나다. 숨긴 내역은 그 뒤에 hidden, 취소한 결제는 cancelled를 쉼표로 붙인다. 영수증을 반듯하게 접어 둘 사람이면 folded도 붙인다.
+친구 돈은 세 번째 칸에 sent 40.00(보냄), got 40.00(받음), asked 40.00(달라고 했는데 못 받음), refused 40.00(달라는 걸 거절함) 가운데 하나를 쓰고 물건 줄 대신 말을 두 줄에서 네 줄 쓴다. 이름은 영어 이름만 쓴다.
+물건은 한 건에 한 줄에서 네 줄이다. 금액은 달러 기호 없이 숫자만 쓰고, 그 줄의 합계 금액이다. 숫자 대신 VOID, DENIED, EDITED, HOLD 같은 짧은 영어 표시를 쓸 수 있다. 합계와 세금은 쓰지 않는다. TIP과 NOTE는 있을 때만 쓴다. ${BOTH})`,
   mind: `one block of thought || 한국어 뜻
 (생각 한 토막을 줄바꿈 없이 한 줄에 쓴다. ${BOTH} 따옴표로 감싸지 않는다.)`,
   dream: `상상을 한국어로 쓴다. 문단 사이는 한 줄 비운다.`,
@@ -53,7 +70,7 @@ one line of the note || 한국어 뜻
 const artLine = (art) => (art ? `\n인물이 나오는 사진이면 그 줄의 영어나 한국어 설명 끝에 @인물:사진이름을 붙인다. 아래 목록에 있는 것만 그대로 쓰고, 상황과 맞지 않으면 붙이지 않는다. 같은 사진을 두 번 쓰지 않는다.\n사진 목록: ${art}` : "");
 const viewForm = (kind, art = "") => `[화면 쓰는 법]
 이 내용은 아래 표시 사이에만 쓴다. 전용 화면으로 바뀌는 표시이므로 모양을 그대로 지키고, 코드 블록으로 감싸지 않는다. 여러 사람이면 사람마다 표시를 따로 쓴다.
-<peek-view kind="${kind}" owner="그 사람의 영어 이름"${/^(?:ai|photos|private)$/.test(kind) ? ' time="지금 장면 시각, 예: 10:46 PM" battery="남은 배터리 숫자"' : ""}${kind === "dream" ? ' title="본인이 붙였을 법한 한국어 제목"' : ""}>
+<peek-view kind="${kind}" owner="그 사람의 영어 이름"${/^(?:ai|photos|private|pay)$/.test(kind) ? ' time="지금 장면 시각, 예: 10:46 PM" battery="남은 배터리 숫자"' : ""}${kind === "dream" ? ' title="본인이 붙였을 법한 한국어 제목"' : ""}>
 ${FORM[kind]}
 </peek-view>${kind === "photos" ? artLine(art) : ""}`;
 const groupForm = (art = "") => `[단톡방 쓰는 법]
@@ -77,6 +94,7 @@ export const APPS = {
   photos: { name: "사진첩", kind: "photos", what: `인물 한 명의 휴대폰 사진첩이다.\n${GUIDE.photos}` },
   private: { name: "시크릿모드", kind: "private", what: `인물 한 명이 비공개 창으로 몰래 찾아본 것이다.\n${GUIDE.private}` },
   notes: { name: "메모", kind: "notes", what: `인물 한 명의 메모 앱이다.\n${GUIDE.notes}` },
+  pay: { name: "결제 내역", kind: "pay", what: `인물 한 명의 카드 결제 내역이다.\n${GUIDE.pay}` },
   mind: { name: "속마음", kind: "mind", what: `인물 한 명의 속마음이다.\n${GUIDE.mind}` },
   dream: { name: "망상", kind: "dream", what: `인물 한 명이 머릿속에서 멋대로 펼치는 상상이다. 다섯 줄에서 열 줄이다.\n${GUIDE.dream}` },
 };
@@ -192,7 +210,7 @@ export function errorText(e) {
   if (/abort/i.test(m)) return "너무 오래 걸려서 멈췄어요. 한 번 더 눌러 주세요.";
   return m.slice(0, 200);
 }
-const GOOD = { group: /^[^\n:]{1,40}:\s*\S/m, ai: /^\s*Q\s*[:：]/im, photos: /^\s*#/m, private: /\|\|/, notes: /^\s*#/m, mind: /\S{3}/, dream: /\S{3}/ };
+const GOOD = { group: /^[^\n:]{1,40}:\s*\S/m, ai: /^\s*Q\s*[:：]/im, photos: /^\s*#/m, private: /\|\|/, notes: /^\s*#/m, pay: /^\s*@.*\|.*\|/m, mind: /\S{3}/, dream: /\S{3}/ };
 // AI가 쓴 글에서 화면 표시만 남긴다. 표시를 빼먹었으면 붙여 준다.
 export function tidy(raw, id, who) {
   const kind = APPS[id].kind, t = String(raw || "").replace(/<think[\s\S]*?<\/think\w*>/gi, "").replace(/^```\w*[ \t]*$/gm, "").trim(), tag = kind === "group" ? "group-chat" : "peek-view";

@@ -235,11 +235,43 @@ const VIEW_CSS = `
 .k-dream{--gt:#fff;--gm:#efe3ff;--gl:#8a63b5;--gb:radial-gradient(circle at 3% 46%,#fff 0 1.2px,transparent 1.9px),radial-gradient(circle at 94% 5%,#fff 0 1.6px,transparent 2.3px),radial-gradient(circle at 91% 21%,#ffe9b8 0 1.3px,transparent 2px),radial-gradient(circle at 86% 13%,#fff 0 1px,transparent 1.7px),radial-gradient(circle at 95% 52%,#fff 0 1.1px,transparent 1.8px),linear-gradient(170deg,#262158 0%,#5c3a8f 55%,#9c4574 100%);--gh:transparent;--go:rgba(255,255,255,.16)}
 `;
 const EMOJI = /^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*)\s*/u;
-const KIND = { ai: ["AI chats", "ai"], photos: ["Photos", "photos"], private: ["Private tabs", "mask"], notes: ["Notes", "notes"], mind: ["Inner thoughts", "mind"], dream: ["Daydream", "dream"] };
+const KIND = { ai: ["AI chats", "ai"], photos: ["Photos", "photos"], private: ["Private tabs", "mask"], notes: ["Notes", "notes"], pay: ["Card history", "pay"], mind: ["Inner thoughts", "mind"], dream: ["Daydream", "dream"] };
 const HAN = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
 const REF = /\s*@\s*([가-힣A-Za-z]{1,12})\s*[:：]\s*([가-힣A-Za-z0-9]{1,12})\s*/;
 const takeRef = (o, k) => { const m = REF.exec(o[k] || ""); if (m) { o.pic ||= `${m[1]}:${m[2]}`; o[k] = o[k].replace(REF, " ").trim(); } return o; };
 const bits = (line) => line.split(/\s*\|\|\s*/).map((v) => v.trim().replace(/^["“”]([^"“”]*)["“”]$/, "$1").trim());
+// ===== 결제 내역 =====
+const MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], TAX = 0.07;
+const money = (v) => { const m = /^[-+]?\s*(?:US)?\$?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:USD|달러)?$/i.exec(String(v || "").trim()); return m ? parseFloat(m[1].replace(/,/g, "")) : null; };
+const usd = (n) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+function payDate(day, time) {
+  const m = /([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})/.exec(day), k = /(\d{1,2})\s*월\s*(\d{1,2})/.exec(day), mon = m ? MON.indexOf(m[1].toLowerCase()) + 1 : k ? +k[1] : 0, d = m ? +m[2] : k ? +k[2] : 0;
+  const h = /(\d{1,2})\s*[:시]\s*(\d{0,2})/.exec(time), pm = /pm|오후/i.test(time), am = /am|오전/i.test(time), hour = h ? (pm || am ? (+h[1] % 12) + (pm ? 12 : 0) : +h[1] % 24) : 12;
+  return { mon, d, hour, min: hour * 60 + (h ? +h[2] || 0 : 0) };
+}
+export function parsePay(lines) {
+  const out = []; let now = null;
+  for (const line of lines) {
+    if (!line) continue;
+    if (/^@/.test(line)) {
+      const [left, ko = ""] = bits(line.replace(/^@\s*/, "")), f = left.split(/\s*[|｜]\s*/); if (f.length < 3) { now = null; continue; }
+      const tags = f.length > 3 ? f[2] : "", name = f.slice(f.length > 3 ? 3 : 2).join(" ").trim(), p = /\b(sent|got|received|asked|refused|declined)\b\s*\$?\s*(\d[\d,]*(?:\.\d+)?)/i.exec(tags); if (!name) { now = null; continue; }
+      now = { day: f[0].trim(), t: f[1].trim(), ...payDate(f[0], f[1]), name, ko, hide: /hidden|숨/i.test(tags), off: /cancel|취소/i.test(tags), fold: /fold/i.test(tags), icon: tags.split(",")[0].trim().toLowerCase(), items: [], talk: [], tip: 0, note: null };
+      if (p) { now.pay = { sent: "out", got: "in", received: "in", asked: "ask", refused: "no", declined: "no" }[p[1].toLowerCase()]; now.amt = parseFloat(p[2].replace(/,/g, "")); now.who = name; }
+      out.push(now); continue;
+    }
+    if (!now) continue;
+    const tip = /^TIP\s*[:：|]?\s*(.+)$/i.exec(line), note = /^NOTE\s*[:：|]?\s+(.+)$/i.exec(line), say = /^([^:：|]{1,40})[:：]\s*(.+)$/.exec(line);
+    if (now.pay) { if (say) now.talk.push({ who: say[1].replace(/^[-•]\s*/, "").trim(), ...twoLang(say[2]) }); continue; }
+    if (tip) { now.tip = money(tip[1]) || 0; continue; }
+    if (note) { now.note = twoLang(note[1]); continue; }
+    const m = /^(?:[-•*]\s*)?([^|｜]{1,24}?)\s*[|｜](?![|｜])\s*(.+)$/.exec(line); if (!m || !/^[-•*]|\|\|/.test(line)) continue;
+    const n = money(m[1]); now.items.push({ n: n ?? 0, flag: n === null ? m[1].trim().toUpperCase().slice(0, 12) : "", ...twoLang(m[2]) });
+  }
+  const good = out.filter((x) => (x.pay ? x.amt > 0 : x.items.length)), wrap = good.some((x) => x.mon === 12) && good.some((x) => x.mon === 1);
+  for (const x of good) { const sub = x.items.reduce((a, i) => a + i.n, 0), tax = Math.round(sub * TAX * 100) / 100; Object.assign(x, x.pay ? { total: x.amt } : { sub, tax, total: sub + tax + x.tip }, { key: ((wrap && x.mon < 7 ? x.mon + 12 : x.mon) * 40 + x.d) * 1440 + x.min }); }
+  return good.every((x) => x.mon && x.d) ? good.sort((a, b) => b.key - a.key) : good;
+}
 export function parseView(kind, raw) {
   const lines = String(raw || "").replace(/<\/?[a-z][^>\n]{0,200}>/gi, "").split(/\r?\n/).map((x) => x.trim().replace(/\*\*/g, "")).filter((x) => !/^`{3}|^[-=_*]{2,}$/.test(x));
   const out = [], head = (x) => /^#{1,5}\s*(.+)$/.exec(x)?.[1], bare = (x) => x.replace(/^(?:[-•▪*]|\d+[.)])\s+/, "");
@@ -248,6 +280,7 @@ export function parseView(kind, raw) {
     for (const x of lines) { if (!x) { gap = true; continue; } const t = head(x) || bare(x); if (gap || !out.length) out.push(t); else out[out.length - 1] += `\n${t}`; gap = false; }
     return out;
   }
+  if (kind === "pay") return parsePay(lines);
   let now = null, zone = "";
   for (const full of lines) {
     if (!full) continue;
@@ -317,6 +350,7 @@ function drawView(kind, raw, el, opt = {}) {
   if (kind === "ai") for (const c of list) box.append(aiScreen(c, el, ic, opt));
   if (kind === "photos") box.append(photoScreen(list, el, ic, opt));
   if (kind === "private") box.append(privateScreen(list, el, ic, opt));
+  if (kind === "pay") box.append(payScreen(list, el, ic, opt));
   if (kind === "notes") for (const n of list) { const c = el("article", "v-no"); if (n.text) c.append(put(el("b"), n.text, n.ko)); for (const r of n.rows) c.append(put(el("p"), r.text, r.ko)); box.append(c); }
   if (kind === "mind") { box.classList.add("v-mi"); for (const m of list) box.append(put(el("p"), m.text, m.ko)); }
   if (kind === "dream") { box.classList.add("v-dr"); for (const d of list) box.append(el("p", "", d)); }
@@ -373,6 +407,48 @@ function privateScreen(list, el, ic, opt) {
     c.style.setProperty("--t", FAV[parseInt(hash(t.site.toLowerCase()).slice(-3), 36) % FAV.length]); h.append(i, el("span", "", t.site), ic(/video|tube|영상/i.test(t.site) ? "play" : "x")); d.append(b); if (t.ko) d.append(el("span", "k", t.ko)); c.append(h, d); if (t.note) c.append(el("p", "", t.note)); ls.append(c);
   }
   s.append(ls); if (st) s.append(el("div", "f-hm")); return s;
+}
+const payIcon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PAY_ICON[Object.keys(PAY_ICON).find((x) => k.startsWith(x))] || PAY_ICON.bag}"/></svg>`, peeked = new Set();
+function payScreen(list, el, ic, opt) {
+  const s = el("section", "fx y"), st = statusBar(el, opt), hd = el("header", "y-h"), row1 = el("div"), who = HAN.test(opt.ownerKo || "") ? opt.ownerKo : (opt.owner || "").split(" ")[0], spent = (x) => (x.off || (x.pay && x.pay !== "out") ? 0 : x.total), sum = (l) => l.reduce((a, x) => a + spent(x), 0), all = sum(list), night = sum(list.filter((x) => x.hour < 5));
+  const from = list.reduce((a, x) => (a && a.key <= x.key ? a : x), null), day = (x) => (x.mon && x.d ? `${x.mon}월 ${x.d}일` : x.day), kb = el("button", "y-ko", "한국어"), av = face(opt.owner, el, opt), say = el("p", "y-say", `${day(from)}부터 쓴 돈`);
+  kb.type = "button"; kb.setAttribute("aria-pressed", String(!!opt.ko)); kb.addEventListener("click", () => opt.onKo?.()); row1.append(av, el("b", "", who ? `${who}의 카드` : "카드 내역"), kb);
+  if (night > 0) say.append(", 그중 새벽에 ", el("b", "", usd(night))); if (st) hd.append(st); hd.append(row1, el("p", "y-sum", usd(all)), say); s.append(hd);
+  const body = el("div", "y-b"), row = (x) => {
+    const b = el("button", "y-r"), i = el("i"), d = el("span"), e = el("em", x.pay === "in" ? "in" : "", `${x.pay === "in" ? "+" : ""}${usd(x.total)}`), sm = el("small"), tag = { ask: "못 받음", no: "거절함" }[x.pay] || (x.off ? "취소함" : "");
+    b.type = "button"; if (x.pay) i.append(face(x.name, el, opt)); else i.innerHTML = payIcon(x.icon); sm.append(x.t); if (x.ko) sm.append(el("span", "ko1", `, ${x.ko}`)); d.append(el("b", "", x.name), sm); if (tag) { e.className = "no"; e.append(el("small", "", tag)); }
+    b.append(i, d, e); b.addEventListener("click", () => openSlip(x, el, opt, b)); return b;
+  };
+  let last = ""; for (const x of list.filter((v) => !v.hide)) { if (day(x) !== last) { last = day(x); body.append(el("h3", "", last)); } body.append(row(x)); }
+  const secret = list.filter((x) => x.hide), key = `${opt.id}|${hash(JSON.stringify(secret.map((x) => x.name)))}`; if (secret.length) {
+    const box = el("div"), open = () => { peeked.add(key); box.replaceChildren(...secret.map(row)); }; body.append(el("h3", "", "숨긴 내역"), box);
+    if (peeked.has(key)) open(); else { const b = el("button", "y-r"), i = el("i"), d = el("span"); b.type = "button"; i.innerHTML = payIcon("lock"); d.append(el("b", "", "본인만 볼 수 있어요"), el("small", "", `${secret.length}건, 눌러서 몰래 보기`)); b.append(i, d); b.addEventListener("click", () => { open(); box.querySelector("button")?.focus({ preventScroll: true }); }); box.append(b); }
+  }
+  s.append(body); if (st) s.append(el("div", "f-hm")); return s;
+}
+// 영수증은 화면 맨 위에 따로 띄운다. 채팅 속에서도 폰 창에서도 똑같이 보인다
+let slip = null;
+export const closeSlip = () => { if (!slip) return; const { host, key, from } = slip; slip = null; window.removeEventListener("keydown", key, true); host.remove(); if (from?.isConnected) from.focus({ preventScroll: true }); };
+function slipPaper(x, el, ko) {
+  const a = el("article", `pp${x.fold ? " fold" : ""}`), dl = (...rows) => { const d = el("dl"); for (const [k, v] of rows) { const r = el("div"); r.append(el("dt", "", k), el("dd", "", v)); d.append(r); } return d; }, ul = el("ul"), tot = el("p", "tot"), n2 = (n) => n.toFixed(2);
+  a.append(el("h2", "", x.name)); if (ko && x.ko) a.append(el("p", "mid", x.ko)); a.append(dl([x.day, x.t]));
+  for (const i of x.items) { const l = el("li", i.flag ? (/VOID|DENI|EDIT|REMOV|CANCEL|RETURN/.test(i.flag) ? "tag cut" : "tag") : ""), d = el("span"); d.append(el("b", "", i.text)); if (ko && i.ko) d.append(el("small", "", i.ko)); l.append(d, el("em", "", i.flag || n2(i.n))); ul.append(l); }
+  tot.append(el("span", "", "TOTAL"), el("span", "", usd(x.total))); a.append(ul, dl(["Subtotal", n2(x.sub)], ["Tax 7%", n2(x.tax)], ...(x.tip ? [["Tip", n2(x.tip)]] : [])), tot, dl(["Card", x.off ? "CANCELLED" : "APPROVED"]));
+  if (x.note?.text) { const p = el("p", "note", x.note.text); if (ko && x.note.ko) p.append(el("small", "", x.note.ko)); a.append(p); }
+  let s = parseInt(hash(x.name + x.t), 36) >>> 0, at = 0, r = ""; while (at < 196) { s = (Math.imul(s, 1103515245) + 12345) >>> 0; const w = 1 + ((s >>> 16) % 3); r += `<rect x="${at}" width="${w}" height="38"/>`; at += w + 1 + ((s >>> 20) % 3); }
+  a.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 200 38" preserveAspectRatio="none" aria-hidden="true">${r}</svg>`); if (x.off) a.append(el("strong", "", "VOID")); return a;
+}
+function slipTalk(x, el, opt) {
+  const a = el("article", "tk"), top = el("div", "top"), ul = el("ul"), me = (opt.owner || "").trim().split(/\s+/)[0].toLowerCase(), how = { out: "보냈어요", in: "받았어요", ask: "달라고 했지만 못 받았어요", no: "달라는 걸 거절했어요" }[x.pay];
+  top.append(face(x.name, el, opt), el("h2", "", x.name), el("p", x.pay, usd(x.total)), el("small", "", how));
+  x.talk.forEach((t, i) => { const l = el("li", t.who.trim().split(/\s+/)[0].toLowerCase() === me ? "me" : "", t.text); if (opt.ko && t.ko) l.append(el("small", "", t.ko)); l.style.animationDelay = `${0.2 + i * 0.35}s`; ul.append(l); }); a.append(top, ul); return a;
+}
+function openSlip(x, el, opt, from) {
+  closeSlip(); const host = el("div"), sh = host.attachShadow({ mode: "open" }), w = el("div", `w${document.documentElement.getAttribute("data-theme-mode") === "dark" ? " dark" : ""}`), roll = el("div", "roll"), foot = el("div", `slot${x.pay ? " flat" : ""}`), b = el("button", "", "닫기");
+  host.setAttribute("data-ph-slip", ""); host.style.cssText = "position:fixed;inset:0;z-index:10050"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", x.pay ? `${x.name}, 주고받은 돈` : `${x.name} 영수증`);
+  b.type = "button"; b.addEventListener("click", closeSlip); roll.append(x.pay ? slipTalk(x, el, opt) : slipPaper(x, el, opt.ko)); foot.append(b); w.append(roll, foot); w.addEventListener("click", (e) => { if (e.target === roll || e.target === w) closeSlip(); });
+  sh.append(el("style", "", SLIP_CSS), w); const key = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); closeSlip(); } else if (e.key === "Tab") { e.preventDefault(); b.focus(); } }; window.addEventListener("keydown", key, true);
+  slip = { host, key, from }; document.body.append(host); b.focus({ preventScroll: true });
 }
 function groupScreen(room, el, opt) {
   const ic = (name) => { const s = el("span"); s.innerHTML = ICON[name]; return s.firstElementChild; };
@@ -442,11 +518,95 @@ const GROUP_CSS = `:host{zoom:var(--phk,1);display:block!important;aspect-ratio:
 .t{min-width:0}
 .in{padding:16px 14px 18px}
 .k-dream .in{padding:12px 22px 28px}`;
+const PAY_ICON = { food: "M5 11h14l-1.500 8.500h-11zM8 11l1-6M12 11V4M16 11l-1-6", drink: "M7 4h10l-1 16H8zM7.500 10h9", clothes: "M8 4L3 7.500l2 3.500 2-1v10h10V10l2 1 2-3.500L16 4c-1 2-7 2-8 0z", flower: "M12 13v8M12 17c-3 0-4-2-4-3M12 9a2.500 2.500 0 1 0 0-.01M12 6.500V4M9.500 9H7M14.500 9H17M10.200 10.800l-1.700 1.700M13.800 10.800l1.700 1.700M10.200 7.200L8.500 5.500M13.800 7.200l1.700-1.700",
+  car: "M4 16v-3l2-5h12l2 5v3zM4 13h16M7 16v2M17 16v2", home: "M4 11l8-7 8 7v9H4zM10 20v-6h4v6", paper: "M4 20l1-4L16 5l3 3L8 19z", music: "M9 18V6l10-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM19 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z", film: "M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v10", pet: "M12 12c-3 0-5 3-5 5 0 3 3 2 5 2s5 1 5-2c0-2-2-5-5-5zM6 11v.01M9.500 7v.01M14.500 7v.01M18 11v.01", health: "M12 6v12M6 12h12M4 4h16v16H4z", phone: "M8 3h8v18H8zM11 18h2", lock: "M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3", bag: "M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2" };
+// 색은 지금 테마의 강조색을 쓴다. 밝은 색이면 흰 글씨가 읽히게 조금 눌러 준다
+const THEME = `--band:var(--lumiverse-primary,#4b6bff);--tone:var(--lumiverse-primary,#4b6bff)`;
+const PAY_CSS = `
+.y{${THEME}}
+@supports (color:oklch(from red min(l,.5) c h)){.y{--band:oklch(from var(--lumiverse-primary,#4b6bff) min(l,.5) c h / 1);--tone:var(--band)}.dark .y{--band:oklch(from var(--lumiverse-primary,#4b6bff) min(l,.44) c h / 1);--tone:oklch(from var(--lumiverse-primary,#4b6bff) max(l,.74) c h / 1)}}
+.y .y-h{padding:0 0 20px;background:var(--band);color:#fff}
+.y .y-h .f-st i{background:rgba(0,0,0,.82)}
+.y .y-h>div:not(.f-st){display:flex;align-items:center;gap:10px;padding:10px 12px 0 20px}
+.y .y-h .av{width:34px;height:34px}
+.y .y-h div>b{flex:1;min-width:0;font-size:16px;font-weight:600}
+.y .y-ko{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 8px!important;font-size:14px!important}
+.y .y-ko::after{content:"";width:36px;height:22px;border-radius:11px;background:radial-gradient(circle at 11px 11px,#fff 8px,transparent 8.500px) rgba(255,255,255,.3)}
+.y .y-ko[aria-pressed=true]::after{background:radial-gradient(circle at 25px 11px,var(--band) 8px,transparent 8.500px) #fff}
+.y .y-h button:focus-visible{outline-color:#fff}
+.y .y-sum{padding:4px 20px 0;font-size:40px;font-weight:700;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.y .y-say{padding:4px 20px 0;font-size:14px;color:rgba(255,255,255,.9)}
+.y .y-b{padding:6px 10px 14px}
+.y h3{padding:14px 10px 3px;font-size:13px;font-weight:600;color:var(--sub)}
+.y .y-r{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:8px 10px!important;border-radius:16px}
+.y .y-r:active{background:var(--soft)}
+@media(hover:hover){.y .y-r:hover{background:var(--soft)}}
+.y .y-r>i{flex:none;display:grid;place-items:center;width:42px;height:42px;overflow:hidden;border-radius:50%;background:var(--soft);color:var(--tone);font-style:normal}
+.y .y-r>i svg{width:21px;height:21px;stroke-width:1.700}
+.y .y-r>i .av{width:42px;height:42px}
+.y .y-r>span{flex:1;min-width:0}
+.y .y-r b,.y .y-r>span small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.y .y-r b{font-size:15px;font-weight:600}
+.y .y-r small{font-size:13px;color:var(--sub)}
+.y .ko1{display:none}.ko .y .ko1{display:inline}
+.y .y-r em{flex:none;font-style:normal;font-size:15px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.y .y-r em.in{color:var(--tone)}
+.y .y-r em.no{color:var(--sub)}
+.y .y-r em small{display:block;font-weight:500;color:#c62033}
+.dark .y .y-r em small{color:#ff8590}`;
+const SLIP_CSS = `*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+.w{${THEME};--card:#fff;--ink:#14171f;--sub:#646a78;--soft:#f0f2f7;position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;background:rgba(10,11,16,.8);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",Pretendard,"Segoe UI","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;text-align:left}
+.w.dark{--card:#1a1b20;--ink:#f3f4f7;--sub:#a2a6b1;--soft:#2a2c34}
+@supports (color:oklch(from red min(l,.5) c h)){.w{--band:oklch(from var(--lumiverse-primary,#4b6bff) min(l,.5) c h / 1);--tone:var(--band)}.w.dark{--band:oklch(from var(--lumiverse-primary,#4b6bff) min(l,.44) c h / 1);--tone:oklch(from var(--lumiverse-primary,#4b6bff) max(l,.74) c h / 1)}}
+.roll{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding-top:calc(28px + env(safe-area-inset-top,0px));scrollbar-width:none}
+.roll::-webkit-scrollbar{display:none}
+.slot{padding:14px 20px calc(16px + env(safe-area-inset-bottom,0px));background:#23252b;box-shadow:inset 0 5px 0 #0c0d10,inset 0 6px 0 #3a3d46}
+.slot.flat{background:none;box-shadow:none}
+.slot button{display:block;width:min(340px,100%);height:48px;margin:0 auto;border:0;border-radius:24px;background:#3b3e48;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.slot button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.pp{position:relative;flex:none;width:min(320px,calc(100% - 44px));margin:auto auto 0;padding:34px 22px 30px;color:#26272b;font:13.500px/1.5 ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Apple SD Gothic Neo","Malgun Gothic",monospace;background:linear-gradient(90deg,rgba(40,44,60,.10),transparent 7%,transparent 92%,rgba(40,44,60,.13)),linear-gradient(#f7f7f5,#eeeeec);clip-path:polygon(${Array.from({ length: 41 }, (_, i) => `${i * 2.5}% ${i % 2 ? "0" : "6px"}`).join(",")},100% 100%,0 100%);animation:print 1.500s steps(20) both}
+@keyframes print{from{transform:translateY(102%)}to{transform:none}}
+.pp h2{font-size:18px;font-weight:700;line-height:1.25;text-align:center}
+.pp .mid{font-size:13px;text-align:center;color:#5d5f66}
+.pp dl{margin-top:12px;font-size:13px}
+.pp dl div{display:flex;justify-content:space-between;gap:12px}
+.pp dd{text-align:right}
+.pp ul{margin-top:12px;padding:12px 0;border:dashed #8b8d94;border-width:1.500px 0;list-style:none}
+.pp li{display:flex;justify-content:space-between;gap:14px}
+.pp li+li{margin-top:9px}
+.pp li b{display:block;font-weight:600}
+.pp small{display:block;font-size:13px;color:#5d5f66}
+.pp li em{flex:none;font-style:normal}
+.pp .tag em{align-self:start;padding:0 5px;background:#26272b;color:#f5f5f3;font-size:13px}
+.pp .cut b{text-decoration:line-through;text-decoration-thickness:1.500px}
+.pp .tot{display:flex;justify-content:space-between;margin-top:12px;font-size:22px;font-weight:700;line-height:1.3}
+.pp .note{margin-top:16px;padding-top:14px;border-top:1.500px dashed #8b8d94;text-align:center}
+.pp svg{display:block;width:100%;height:46px;margin-top:18px;fill:#26272b}
+.pp strong{position:absolute;left:50%;top:44%;padding:2px 16px;border:4px solid currentColor;border-radius:6px;color:#c62033;font-size:44px;line-height:1.3;white-space:nowrap;letter-spacing:.08em;opacity:.78;transform:translate(-50%,-50%) rotate(-14deg);mix-blend-mode:multiply;animation:stamp .22s 1.550s ease-in both}
+@keyframes stamp{from{opacity:0;transform:translate(-50%,-50%) rotate(-14deg) scale(1.9)}}
+.fold::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 32.800%,rgba(30,34,50,.15) 33.300%,transparent 36%,transparent 66%,rgba(30,34,50,.15) 66.500%,transparent 69%)}
+.tk{flex:none;width:min(380px,calc(100% - 32px));margin:auto;padding:28px 20px;border-radius:28px;background:var(--card)}
+.tk .top{display:grid;justify-items:center}
+.tk .av{display:grid;place-items:center;width:72px;height:72px;overflow:hidden;border-radius:50%;background:var(--soft);color:var(--tone);font-size:26px;font-weight:700}
+.tk .av img{display:block;width:100%;height:100%;object-fit:cover}
+.tk h2{margin-top:12px;font-size:16px;font-weight:600;text-align:center}
+.tk p{font-size:36px;font-weight:700;line-height:1.25;letter-spacing:-.02em}
+.tk p.in{color:var(--tone)}
+.tk p.ask,.tk p.no{color:var(--sub);text-decoration:line-through;text-decoration-thickness:2px}
+.tk small{font-size:13px;color:var(--sub)}
+.tk ul{display:grid;gap:6px;margin-top:22px;list-style:none}
+.tk li{justify-self:start;max-width:84%;padding:9px 14px;border-radius:18px 18px 18px 5px;background:var(--soft);animation:pop .22s ease-out both}
+.tk li small{display:block}
+.tk li.me{justify-self:end;border-radius:18px 18px 5px 18px;background:var(--band);color:#fff}
+.tk li.me small{color:rgba(255,255,255,.88)}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}}
+@media(min-width:700px){.w{place-content:stretch}.slot{width:420px;margin:0 auto;border-radius:16px 16px 0 0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}`;
 // 화면 하나를 만든다. 채팅 속과 몰래 보기 창이 같이 쓴다.
 function buildRoom(room, el, opt, dark) {
-    const out = [el("style", "", GROUP_CSS + VIEW_CSS)], dev = (node) => { const p = el("div", `p dev${dark ? " dark" : ""}${opt.ko ? " ko" : ""}`), w = node.classList.contains("vw") ? node : el("div", "vw"); if (w !== node) w.append(node); p.append(w); return p; };
+    const out = [el("style", "", GROUP_CSS + VIEW_CSS + PAY_CSS)], dev = (node) => { const p = el("div", `p dev${dark ? " dark" : ""}${opt.ko ? " ko" : ""}`), w = node.classList.contains("vw") ? node : el("div", "vw"); if (w !== node) w.append(node); p.append(w); return p; };
     if (!room.kind) out.push(dev(groupScreen(room, el, opt)));
-    else if (/^(?:ai|photos|private)$/.test(room.kind)) { const v = drawView(room.kind, room.raw, el, opt); for (const n of [...(v?.children || [])]) out.push(dev(n)); }
+    else if (/^(?:ai|photos|private|pay)$/.test(room.kind)) { const v = drawView(room.kind, room.raw, el, opt); for (const n of [...(v?.children || [])]) out.push(dev(n)); }
     else {
       const [label, icon] = KIND[room.kind], p = el("div", `p k-${room.kind}`), h = el("div", "h"), t = el("span", "t"), pc = el("span", "ic"), src = opt.face(room.owner), body = el("div", "in"), v = drawView(room.kind, room.raw, el, opt);
       if (src) { const i = el("img"); i.alt = ""; i.src = src; pc.append(i); } else pc.innerHTML = ICON[icon];
@@ -496,7 +656,7 @@ function setupChat(ctx, el, art, onKo) {
     const key = slot.getAttribute("data-spindle-tag-display-key"), room = rooms.get(key), chatId = slot.getAttribute("data-spindle-tag-chat");
     if (!room) return;
     const root = slot.shadowRoot || slot.attachShadow({ mode: "open" }), dark = document.documentElement.getAttribute("data-theme-mode") === "dark";
-    const opt = { id: key, seen, ko, owner: room.owner, time: room.time, battery: room.battery, pic: (r) => art.get(chatId, r), face: (w) => art.get(chatId, `${koOf(chatId, w)}:프로필`), onKo: () => { ko = !ko; ctx.sendToBackend({ type: "ph_ko", chatId, on: ko }); repaint(); onKo?.(ko); } };
+    const opt = { id: key, seen, ko, owner: room.owner, ownerKo: koOf(chatId, room.owner), time: room.time, battery: room.battery, pic: (r) => art.get(chatId, r), face: (w) => art.get(chatId, `${koOf(chatId, w)}:프로필`), onKo: () => { ko = !ko; ctx.sendToBackend({ type: "ph_ko", chatId, on: ko }); repaint(); onKo?.(ko); } };
     const out = buildRoom(room, el, opt, dark);
     root.replaceChildren(...out);
     if (chatId && !asked.has(chatId)) { asked.add(chatId); ctx.sendToBackend({ type: "ph_faces", chatId }); }
@@ -530,6 +690,8 @@ const ICON = {
   g_photos: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.500h10.500A2.500 2.500 0 0 1 21 6v10.500"/><rect x="3" y="7" width="14.500" height="14" rx="2.500"/><path d="M3.500 18l4-4 3 2.700 2.500-2.200 4 3.500"/><circle cx="7.500" cy="11" r="1.200"/></svg>',
   g_private: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/><rect x="4.500" y="10.500" width="15" height="10" rx="3"/><circle cx="12" cy="14.800" r="1.300"/><path d="M12 16.100v1.500"/></svg>',
   g_notes: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.500 4H7a2.500 2.500 0 0 0-2.500 2.500v11A2.500 2.500 0 0 0 7 20h9a2.500 2.500 0 0 0 2.500-2.500V13M8.500 9H11M8.500 13h2.500"/><path d="M13.500 12.800l.500-2.600 5.600-5.600a1.500 1.500 0 0 1 2.100 2.100l-5.600 5.600z"/></svg>',
+  g_pay: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500h12v17l-2-1.500-2 1.500-2-1.500-2 1.500-2-1.500-2 1.500zM9.500 8.500h5M9.500 12h5"/></svg>',
+  pay: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500h12v17l-2-1.500-2 1.500-2-1.500-2 1.500-2-1.500-2 1.500zM9.500 8.500h5M9.500 12h5"/></svg>',
   g_mind: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S3.500 15 3.500 9.300A4.500 4.500 0 0 1 12 7.200a4.500 4.500 0 0 1 8.500 2.100C20.500 15 12 20 12 20z"/><path d="M7 11.800h2.500l1.300-2.300 2 4.200 1.200-1.900h3"/></svg>',
   g_dream: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 14.500A8 8 0 1 1 10 4.500a6.300 6.300 0 0 0 9.500 10z"/><path d="M17 3.500l.7 1.800 1.800.7-1.800.7L17 8.500l-.7-1.800-1.800-.7 1.800-.7z"/></svg>',
 
@@ -573,6 +735,7 @@ const APPS = [
   ["photos", "사진첩", "휴대폰에 저장한 사진들", "g_photos", "#ec5a48"],
   ["private", "시크릿모드", "비공개 창으로 찾아본 것", "g_private", "#53649c"],
   ["notes", "메모", "혼자만 보려고 적은 메모", "g_notes", "#4fa877"],
+  ["pay", "결제 내역", "카드 내역과 영수증", "g_pay", "#3f6fd8"],
   ["mind", "속마음", "지금 머릿속에 굴러가는 생각", "g_mind", "#ffd6e2", "#c2305f"],
   ["dream", "망상", "진지해서 더 웃긴 상상", "g_dream", "#8f78d8"],
 ];
@@ -847,7 +1010,7 @@ export function setup(ctx) {
     if (wait) { const w = el("div", "ph-l"); w.setAttribute("role", "status"); w.append(el("i"), el("i"), el("i"), el("div", "", "몰래 여는 중이에요…")); m.append(w); }
     else {
       m.append(...note()); const rooms = roomsOf(raw), host = el("div", "ph-v"), sh = host.attachShadow({ mode: "open" });
-      const opt = (r, i) => ({ id: `${who}|${view}|${i}`, seen, ko, owner: r.owner, time: r.time, battery: r.battery, pic: (x) => art.get(chat, x), face: faceOf, onKo: () => { ko = !ko; send({ type: "ph_ko", on: ko }); inChat.setKo(ko); render(); } });
+      const opt = (r, i) => ({ id: `${who}|${view}|${i}`, seen, ko, owner: r.owner, ownerKo: koOf(r.owner), time: r.time, battery: r.battery, pic: (x) => art.get(chat, x), face: faceOf, onKo: () => { ko = !ko; send({ type: "ph_ko", on: ko }); inChat.setKo(ko); render(); } });
       rooms.forEach((r, i) => { const d = el("div"); if (i) d.style.marginTop = "18px"; d.append(...buildRoom(r, el, opt(r, i), dark())); sh.append(d); }); art.want(chat, rooms.flatMap((r) => [...r.items.map((x) => x.pic), ...[r.owner, ...r.items.map((x) => x.who)].filter(Boolean).map((w) => `${koOf(w)}:프로필`)]));
       const z = el("div", "ph-z"); z.append(button("ph-b go", raw ? "새로 보기" : "다시 해보기", () => peek(view, true))); m.append(host, z, useRow());
     }
@@ -866,7 +1029,7 @@ export function setup(ctx) {
   const btn = el("button", "ph-btn"); btn.type = "button"; btn.title = "폰 화면"; btn.setAttribute("aria-label", "폰 화면 열기"); btn.append(ic("phone")); btn.addEventListener("mousedown", (e) => e.preventDefault()); btn.addEventListener("click", show);
   ctx.ui.mount("chat_input_tools_left").appendChild(btn);
   try { const h = ctx.ui.registerInputBarAction({ id: "phone", label: "폰 화면", iconSvg: ICON.phone.replace("<svg ", '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ') }); h.onClick(show); offs.push(() => h.destroy()); } catch { /* 버튼으로 열 수 있다 */ }
-  const onKey = (e) => { if (!open || document.querySelector(".sms:not([hidden])")) return; if (e.key === "Escape" && PAGES[page]) { e.preventDefault(); e.stopImmediatePropagation(); if (page === "home" || page === "lock") shut(); else go(page === "post" ? "reddit" : "home"); return; } if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); if (sheet) { sheet = ""; editing = null; render(); } else if (view) { view = ""; render(true); } else shut(); } };
+  const onKey = (e) => { if (!open || slip || document.querySelector(".sms:not([hidden])")) return; if (e.key === "Escape" && PAGES[page]) { e.preventDefault(); e.stopImmediatePropagation(); if (page === "home" || page === "lock") shut(); else go(page === "post" ? "reddit" : "home"); return; } if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); if (sheet) { sheet = ""; editing = null; render(); } else if (view) { view = ""; render(true); } else shut(); } };
   window.addEventListener("keydown", onKey, true); offs.push(() => window.removeEventListener("keydown", onKey, true));
   root.addEventListener("keydown", (e) => e.stopPropagation());
   root.addEventListener("pointerdown", (e) => { if (e.target === root) shut(); });
@@ -882,5 +1045,5 @@ export function setup(ctx) {
     } else if (m.type === "ph_error") { error = m.message || "화면을 만들지 못했어요."; if (m.permission) need = true; loading = false; render(); }
   }));
   const card = setupCard(ctx, wall, openCard); offs.push(card.dispose, wall.dispose, wall.on(() => { if (open && PAGES[page]) render(); })); wall.load();
-  return () => { for (const off of offs) { try { off?.(); } catch { /* 이미 정리됨 */ } } inChat.dispose(); vv?.removeEventListener("resize", fit); btn.remove(); root.remove(); };
+  return () => { for (const off of offs) { try { off?.(); } catch { /* 이미 정리됨 */ } } inChat.dispose(); closeSlip(); vv?.removeEventListener("resize", fit); btn.remove(); root.remove(); };
 }
