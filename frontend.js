@@ -50,6 +50,7 @@ html[data-theme-mode="dark"] .ph-i{box-shadow:inset 0 0 0 1px rgba(255,255,255,.
 .ph-l i{display:inline-block;width:11px;height:11px;margin:0 4px 16px;border-radius:50%;background:var(--ink);animation:phl 1.2s infinite}
 .ph-l i:nth-child(2){animation-delay:.18s}.ph-l i:nth-child(3){animation-delay:.36s}
 @keyframes phl{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.ph-t{min-height:1.5em;margin-top:4px;font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){.ph-l i{animation:none}}
 .ph-v{margin:0 -8px}
 .ph-z{display:flex;justify-content:center;margin-top:18px}
@@ -220,7 +221,7 @@ const VIEW_CSS = `
 .v-no>b{display:block;font-size:18px;line-height:1.35;font-weight:700}
 .v-no p{margin-top:9px}
 .v-no .k{color:var(--gt)}
-.v-mi p{position:relative;width:fit-content;max-width:94%;padding:14px 18px 16px;border-radius:26px;background:var(--go);font-size:17px}
+.v-mi p{position:relative;width:fit-content;max-width:94%;padding:12px 16px 14px;border-radius:24px;background:var(--go);font-size:15px;line-height:1.5}
 .v-mi p:nth-child(even){margin-left:auto;background:var(--gp)}
 .v-mi p+p{margin-top:24px}
 .v-mi p::before,.v-mi p::after{content:"";position:absolute;border-radius:50%;background:var(--go)}
@@ -229,7 +230,7 @@ const VIEW_CSS = `
 .v-mi p:nth-child(even)::before,.v-mi p:nth-child(even)::after{left:auto;background:var(--gp)}
 .v-mi p:nth-child(even)::before{right:26px}.v-mi p:nth-child(even)::after{right:16px}
 .v-mi p:last-child{margin-bottom:12px}
-.v-mi .k{color:var(--gt)}
+.v-mi .k{color:var(--gt);font-size:13.5px}
 .v-dr p+p{margin-top:17px}
 .v-dr p{font-size:17px;line-height:1.75;white-space:pre-line}
 .k-dream{--gt:#fff;--gm:#efe3ff;--gl:#8a63b5;--gb:radial-gradient(circle at 3% 46%,#fff 0 1.2px,transparent 1.9px),radial-gradient(circle at 94% 5%,#fff 0 1.6px,transparent 2.3px),radial-gradient(circle at 91% 21%,#ffe9b8 0 1.3px,transparent 2px),radial-gradient(circle at 86% 13%,#fff 0 1px,transparent 1.7px),radial-gradient(circle at 95% 52%,#fff 0 1.1px,transparent 1.8px),linear-gradient(170deg,#262158 0%,#5c3a8f 55%,#9c4574 100%);--gh:transparent;--go:rgba(255,255,255,.16)}
@@ -962,7 +963,7 @@ export function setup(ctx) {
     if (chat !== id) { people = []; en = {}; phones = {}; fresh = {}; who = ""; now = null; feed = []; opened = {}; plans = []; sub = ""; rbusy = []; say = ""; }
     chat = id; open = true; loading = true; error = ""; sheet = view = ""; editing = null; page = typeof to === "string" ? to : "home"; pick = tip = ""; root.hidden = false; send({ type: "ph_home" }); send({ type: "ph_open" }); render();
   }
-  function shut() { open = false; root.hidden = true; root.replaceChildren(); }
+  function shut() { open = false; watch(); root.hidden = true; root.replaceChildren(); }
   function put(a) {
     const t = composer.getState().text.replace(/\s+$/, ""); composer.setText(`${t ? `${t} ` : ""}${token(a[1], who)}`); shut(); composer.focus();
   }
@@ -1005,9 +1006,23 @@ export function setup(ctx) {
     const k = `${who}|${view}`; if (!view || busy.includes(k) || !phones[who]?.[view] || !fresh[k]) return;
     delete fresh[k]; send({ type: "ph_seen", app: view, who });
   }
+  // 기다리는 동안 몇 초째인지 보여 주고, 다 됐는지 다시 물어본다. 화면이 꺼졌다 켜져도 멈춰 있지 않다
+  const since = new Map(); let tick = 0;
+  const waited = () => { const s = Math.floor((Date.now() - (since.get(`${chat}|${who}|${view}`) || Date.now())) / 1000); return s < 3 ? "" : s < 60 ? `${s}초째` : `${Math.floor(s / 60)}분 ${s % 60}초째`; };
+  const check = () => { if (open && chat && busy.length) send({ type: "ph_check" }); }, woke = () => { if (document.visibilityState === "visible") check(); };
+  function watch() {
+    for (const k of busy) if (!since.has(`${chat}|${k}`)) since.set(`${chat}|${k}`, Date.now()); for (const k of [...since.keys()]) if (k.startsWith(`${chat}|`) && !busy.includes(k.slice(String(chat).length + 1))) since.delete(k);
+    if (!open || !busy.length) { clearInterval(tick); tick = 0; return; }
+    if (!tick) { let n = 0; tick = setInterval(() => {
+      const t = root.querySelector(".ph-t"); if (t) t.textContent = waited(); if (++n % 10 === 0) check();
+      const old = busy.filter((k) => Date.now() - (since.get(`${chat}|${k}`) || Date.now()) > 200000); if (old.length) { busy = busy.filter((k) => !old.includes(k)); error = "너무 오래 걸려서 그만 기다렸어요. 한 번 더 눌러 주세요."; render(); }
+    }, 1000); }
+  }
+  document.addEventListener("visibilitychange", woke); window.addEventListener("focus", woke); window.addEventListener("online", woke);
+  offs.push(() => { clearInterval(tick); document.removeEventListener("visibilitychange", woke); window.removeEventListener("focus", woke); window.removeEventListener("online", woke); });
   function peekView() {
     const a = app(view), m = el("div", "ph-m"), raw = phones[who]?.[view], wait = busy.includes(`${who}|${view}`);
-    if (wait) { const w = el("div", "ph-l"); w.setAttribute("role", "status"); w.append(el("i"), el("i"), el("i"), el("div", "", "몰래 여는 중이에요…")); m.append(w); }
+    if (wait) { const w = el("div", "ph-l"); w.setAttribute("role", "status"); w.append(el("i"), el("i"), el("i"), el("div", "", "몰래 여는 중이에요…"), el("div", "ph-t", waited())); m.append(w); }
     else {
       m.append(...note()); const rooms = roomsOf(raw), host = el("div", "ph-v"), sh = host.attachShadow({ mode: "open" });
       const opt = (r, i) => ({ id: `${who}|${view}|${i}`, seen, ko, owner: r.owner, ownerKo: koOf(r.owner), time: r.time, battery: r.battery, pic: (x) => art.get(chat, x), face: faceOf, onKo: () => { ko = !ko; send({ type: "ph_ko", on: ko }); inChat.setKo(ko); render(); } });
@@ -1017,7 +1032,7 @@ export function setup(ctx) {
     return [top(`${label(who)}, ${a[1]}`, () => { view = ""; error = ""; render(true); }), m];
   }
   function render(fresh) {
-    if (!open) return;
+    watch(); if (!open) return;
     if (PAGES[page]) return drawPage();
     saw();
     const old = root.querySelector(".ph-m"), y = old?.scrollTop || 0, px = root.querySelector(".ph-p")?.scrollLeft || 0, ty = root.querySelector("textarea");

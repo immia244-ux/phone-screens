@@ -18,7 +18,7 @@ const GUIDE = {
 - 최근 장면에서 들은 말, 신경 쓰이는 사람, 걱정거리에서 검색이 시작된다. 들키면 창피한 야한 검색도 성격에 맞으면 한두 개 섞는다. 제목과 뒷이야기로 웃기고, 내용을 자세히 풀어 쓰지는 않는다.
 - 뒷이야기에는 어디까지 읽다 멈췄는지, 눌렀다 취소했는지, 왜 비공개 창인지 같은 구체적인 흔적을 쓴다.`,
   notes: `- 혼자만 보려고 적은 메모 4개. 할 일, 보내지 못한 문자 초안, 혼잣말, 이상한 목록처럼 종류를 섞는다. 지웠다 다시 쓴 흔적이나 갑자기 끊긴 문장도 좋다. 메모마다 2~5줄.`,
-  pay: `- 카드 내역 7~9건을 최근 것부터 쓴다. 그 가운데 한두 건은 친구와 주고받은 돈, 한 건은 본인이 숨겨 둔 내역이다.
+  pay: `- 카드 내역 6~8건을 최근 것부터 쓴다. 그 가운데 한두 건은 친구와 주고받은 돈, 한 건은 본인이 숨겨 둔 내역이다.
 - 산 물건만 봐도 그날 무슨 일이 있었는지 짐작이 가야 재미있다. 최근 장면에 나온 물건을 언제 어디서 샀는지, 사려다 뺀 것이 무엇인지로 보여 준다. 나머지는 이 사람이 평소에 쓸 만한 평범한 결제다.
 - 날짜와 시각은 장면에 맞추고, 지금 장면보다 늦은 결제는 쓰지 않는다. 그 시각에 그 사람이 정말 거기 있을 수 있어야 한다.
 - 영수증 아래 한마디는 점원이나 가게가 본 사실이다. 짧고 무심할수록 웃기다. 속마음을 풀어 설명하지 않고, 영수증마다 웃기려 들지도 않는다.
@@ -136,6 +136,8 @@ const FENCE = /```[^\n]*\n([\s\S]*?)```/g;
 export function english(text) {
   const out = {};
   for (const m of String(text || "").matchAll(/^[ \t]*(?:#{1,5}[ \t]+|[-*•][ \t]*)?(?:[가-힣0-9 ]{1,12}·[ \t]*)?\**([가-힣]{1,10})(?:[ \t]+[가-힣 \t]{1,20})?\**[ \t]*[(（]([A-Z][A-Za-z'’-]{1,19})[^()（）\n]{0,40}[)）]/gm)) if (!out[m[1]]) out[m[1]] = m[2];
+  // "줄리안 소머셋 | Julian Somerset"처럼 세로줄로 나눈 줄에서도 익힌다
+  for (const m of String(text || "").matchAll(/^[ \t]*(?:#{1,5}[ \t]+|[-*•][ \t]*)?\**([가-힣]{1,10})(?:[ \t]+[가-힣 \t]{1,20})?\**[ \t]*[|｜ㅣ][ \t]*\**([A-Z][A-Za-z'’-]{1,19})(?:[ \t]+[A-Za-z .'’-]{1,40})?\**[ \t]*$/gm)) if (!out[m[1]]) out[m[1]] = m[2];
   return out;
 }
 export function cast(text) {
@@ -198,6 +200,7 @@ async function readCard(userId, chatId) {
 }
 
 // ===== 창 =====
+const LIMIT = 180000;
 const busy = new Set();
 const jobs = (userId, chatId) => [...busy].filter((k) => k.startsWith(`${userId}|${chatId}|`)).map((k) => k.split("|").slice(2).join("|"));
 async function sendState(userId, chatId, extra = {}) {
@@ -271,6 +274,7 @@ async function handle(msg, userId, sessionId) {
     return spindle.sendToFrontend({ type: "ph_art", chatId, map }, userId, here);
   }
   if (msg.type === "ph_ko") { await write(userId, PREFS, { ...(await read(userId, PREFS, {})), ko: msg.on === true }); return; }
+  if (msg.type === "ph_check") return sendState(userId, chatId); // 신호를 놓쳤을까 봐 창이 다시 물어본다
   const id = String(msg.app || ""); if (!Object.hasOwn(APPS, id)) return;
   if (msg.type === "ph_edit") {
     const e = { ...(await read(userId, EDITS, {})) }, text = String(msg.text || "").trim().slice(0, 8000);
@@ -285,7 +289,8 @@ async function handle(msg, userId, sessionId) {
   busy.add(key);
   try {
     await sendState(userId, chatId);
-    const got = await make(userId, chatId, characterId, id, who, (await read(userId, peekFile(chatId), {}))[who]?.[id]);
+    // 카드 읽기까지 다 합쳐서 3분을 넘기면 멈춘다
+    let late = 0; const got = await Promise.race([make(userId, chatId, characterId, id, who, (await read(userId, peekFile(chatId), {}))[who]?.[id]), new Promise((_, no) => { late = setTimeout(() => no(new Error("abort")), LIMIT); })]).finally(() => clearTimeout(late));
     const now = await read(userId, peekFile(chatId), {});
     await write(userId, peekFile(chatId), { ...now, [who]: { ...(now[who] || {}), [id]: got } });
     await mark(userId, chatId, who, id, true);
