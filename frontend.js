@@ -860,7 +860,7 @@ export function setup(ctx) {
     if (!document.querySelector(".sms:not([hidden])")) { tip = "문자를 열려면 ‘내 단축어 + 문자 + 유저노트’ 확장이 켜져 있어야 해요."; } else tip = ""; render();
   }
   function openPost(title) { if (now?.post?.title === title) saw2("p", title); go("post"); post = title; if (!opened[title]) { rbusy = [...rbusy, title]; send({ type: "ph_rpost", title, sub: subOf(title) }); } render(true); }
-  const subOf = (t) => feed.find((p) => p.title === t)?.sub || sub || "r/BSU";
+  const subOf = (t) => feed.find((p) => p.title === t)?.sub || sub || "";
   function openCard(d, to) { show("home"); if (chat === null) return; now = { with: [], plan: "", memo: "", ...(now || {}), ...d }; if (to === "sms") openSms(d.text.n); else if (to === "post") openPost(d.post.title); else if ((newText() || newPost()) && !lockSeen.has(`${chat}|${d.date}${d.time}`)) go("lock"); else render(true); }
   const bar = (dark) => { const s = el("div", "pn-s"), r = el("div"), x = button("", undefined, shut, "닫기"); x.append(pic("x")); r.append(el("span", "", now?.turn || "")); if (page === "home" || page === "lock") { const w = button("", undefined, openWall, "배경 바꾸기"); w.append(pic("wall")); r.append(w); } r.append(x); s.append(el("span", "", page === "lock" ? "" : bare(now?.time || "")), r); return s; };
   const homeBar = (fn, label) => button("pn-b", undefined, fn, label);
@@ -913,9 +913,11 @@ export function setup(ctx) {
     return [bar(), head(subOf(post), () => go("reddit"), koBtn()), m, ...(o ? [q] : []), homeBar(() => go("home"), "홈")];
   }
   function peoplePage() {
-    const m = el("div", "pn-m"), w = now?.with || []; m.append(...notes2(), el("div", "pn-y", "With you")); if (!w.length) m.append(el("div", "pn-r", "It’s just you right now"));
+    const m = el("div", "pn-m"), w = now?.with || [], here = new Set(w.map((p) => koOf(p.n))), rest = all().filter((n) => !here.has(n)); m.append(...notes2(), el("div", "pn-y", "With you")); if (!w.length) m.append(el("div", "pn-r", "It’s just you right now"));
     for (const p of w) { const r = button("pn-r", undefined, () => theirs(koOf(p.n)), `${p.n}의 폰 보기`), s = el("span"), g = el("em", "", "폰 보기"); s.append(el("b", "", p.n)); if (p.look) s.append(el("span", "", p.look)); if (p.doing) s.append(el("span", "", p.doing)); r.append(face(koOf(p.n)), s, g); m.append(r); }
-    m.append(button("pn-x", "다른 사람 폰 보기", () => theirs(""))); return [bar(), head("People", () => go("home")), m, homeBar(() => go("home"), "홈")];
+    if (rest.length) { m.append(el("div", "pn-y", "Everyone else")); for (const n of rest) { const r = button("pn-r", undefined, () => theirs(n), `${n}의 폰 보기`), s = el("span"); s.append(el("b", "", en[n] || n)); if (en[n]) s.append(el("span", "", n)); r.append(face(n), s, el("em", "", "폰 보기")); m.append(r); } }
+    else if (loading) m.append(el("p", "ph-k", "인물을 불러오는 중이에요…"));
+    m.append(button("pn-x", "이름 직접 적기", () => theirs(""))); return [bar(), head("People", () => go("home")), m, homeBar(() => go("home"), "홈")];
   }
   function calPage() {
     const m = el("div", "pn-m"), j = el("div", "pn-j"), old = plans.filter((p) => p.plan !== now?.plan); j.append(el("small", "", now?.date || "Today"), el("p", "", now?.plan || "Nothing scheduled")); m.append(j);

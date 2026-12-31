@@ -82,7 +82,7 @@ Name: [photo: short description] || [사진: 짧은 설명]
 (Name screenshotted the chat) || (누가 대화를 캡처함)
 (Name is typing...) || (누가 입력 중)
 </group-chat>
-한 줄에 메시지 하나만 쓴다. 반응 이모지는 대여섯 메시지에 하나쯤만 단다. 이름은 영어 이름만 쓰고, 이름과 메시지를 따옴표로 감싸지 않는다. 메시지는 영어로 쓰고 || 뒤에 한국어 뜻을 꼭 붙인다. 실제 미국 대학생 단톡방처럼 짧게 끊고 소문자, 줄임말, 이모지를 사람마다 다르게 쓴다. 방 이름은 이 사람들이 지었을 법하게 짓고, 이미 나온 방 이름이 있으면 그대로 쓴다.${artLine(art)}`;
+한 줄에 메시지 하나만 쓴다. 반응 이모지는 대여섯 메시지에 하나쯤만 단다. 이름은 영어 이름만 쓰고, 이름과 메시지를 따옴표로 감싸지 않는다. 메시지는 영어로 쓰고 || 뒤에 한국어 뜻을 꼭 붙인다. 실제 미국인 친구들 단톡방처럼 짧게 끊고 소문자, 줄임말, 이모지를 사람마다 다르게 쓴다. 인물의 나이, 직업, 사는 곳은 [작품 설정]에 적힌 지금을 따른다. 학생이라고 적혀 있지 않으면 수업, 시험, 기숙사, 캠퍼스 이야기를 하지 않는다. 방 이름은 이 사람들이 지었을 법하게 짓고, 이미 나온 방 이름이 있으면 그대로 쓴다.${artLine(art)}`;
 const AI = { gpt: "ChatGPT", cla: "Claude", gem: "Gemini" };
 const AROUND = "- 앞에는 그 사람이 지금 무엇을 하는 중인지 보여 주는 지문 한두 문단, 뒤에는 장면으로 돌아오는 지문 한 문단을 쓴다. {{user}}의 말과 행동은 쓰지 않는다. 상태창은 평소대로 쓴다.\n- 화면에 나온 내용은 그 사람만 안다. 본문에서 직접 본 사람이 있을 때만 그 사람도 안다.";
 // 앱마다 할 일. what은 사용자가 고쳐 쓸 수 있다.
@@ -132,12 +132,16 @@ const okName = (v) => String(v ?? "").replace(/[\n\r<>"`\[\]·]/g, "").trim().sl
 const flat = (v) => v.toLowerCase();
 const NAME_LINE = /^[ \t>*_]*([^\s|｜ㅣ"“*`\[\]:#][^|｜ㅣ"“\n`\[\]:]{0,19}?)[ \t*_]*[|｜ㅣ][ \t]*["“]/gm;
 const FENCE = /```[^\n]*\n([\s\S]*?)```/g;
+const EN_KO = /^[ \t]*(?:#{1,5}[ \t]+|[-*•][ \t]*)?(?:[A-Za-z ]{3,20}:[ \t]*)?\**([A-Z][A-Za-z'’-]{1,19})(?:[ \t]+[A-Za-z .'’-]{1,40})?\**[ \t]*[(（]([가-힣]{1,10})(?:[ \t]+[가-힣 \t]{1,20})?[)）]\**[ \t]*,[ \t]*\d{1,3}\b/gm;
+const KO_EN = /^[ \t]*(?:#{1,5}[ \t]+|[-*•][ \t]*)?\**([가-힣]{1,10})(?:[ \t]+[가-힣 \t]{1,20})?\**[ \t]*[|｜ㅣ][ \t]*\**([A-Z][A-Za-z'’-]{1,19})(?:[ \t]+[A-Za-z .'’-]{1,40})?\**[ \t]*$/gm;
 // 카드와 가문 글에서 "클로이 하퍼 (Chloe Harper)", "장남 · 알레산드로 벨리니 (Alessandro)" 같은 줄을 찾아 영어 이름을 익힌다
 export function english(text) {
   const out = {};
   for (const m of String(text || "").matchAll(/^[ \t]*(?:#{1,5}[ \t]+|[-*•][ \t]*)?(?:[가-힣0-9 ]{1,12}·[ \t]*)?\**([가-힣]{1,10})(?:[ \t]+[가-힣 \t]{1,20})?\**[ \t]*[(（]([A-Z][A-Za-z'’-]{1,19})[^()（）\n]{0,40}[)）]/gm)) if (!out[m[1]]) out[m[1]] = m[2];
-  // "줄리안 소머셋 | Julian Somerset"처럼 세로줄로 나눈 줄에서도 익힌다
-  for (const m of String(text || "").matchAll(/^[ \t]*(?:#{1,5}[ \t]+|[-*•][ \t]*)?\**([가-힣]{1,10})(?:[ \t]+[가-힣 \t]{1,20})?\**[ \t]*[|｜ㅣ][ \t]*\**([A-Z][A-Za-z'’-]{1,19})(?:[ \t]+[A-Za-z .'’-]{1,40})?\**[ \t]*$/gm)) if (!out[m[1]]) out[m[1]] = m[2];
+  // "줄리안 소머셋 | Julian Somerset"처럼 세로줄로 나눈 줄
+  for (const m of String(text || "").matchAll(KO_EN)) if (!out[m[1]]) out[m[1]] = m[2];
+  // "Julian Somerset (줄리안), 31."처럼 영어 이름이 앞에 오는 줄
+  for (const m of String(text || "").matchAll(EN_KO)) if (!out[m[2]]) out[m[2]] = m[1];
   return out;
 }
 export function cast(text) {
@@ -145,6 +149,9 @@ export function cast(text) {
   for (const m of String(text || "").matchAll(/^[ \t]*#{1,5}[ \t]+\**([가-힣]{1,10})(?:[ \t]+[가-힣 \t]{1,20})?[ \t]*[(（][A-Za-z][A-Za-z .'’-]*[)）]/gm)) if (!out.includes(m[1])) out.push(m[1]);
   // "[사진]" 목록의 "이름: 기본, 파티…" 줄에서도 찾는다
   for (const m of String(text || "").matchAll(/^[ \t]*(?:[-*][ \t]*)?([가-힣]{1,10})[ \t]*[:：][ \t]*기본[ \t]*,/gm)) if (!out.includes(m[1])) out.push(m[1]);
+  // 이름과 나이를 적은 줄, "한글 | English" 줄에서도 찾는다
+  for (const m of String(text || "").matchAll(EN_KO)) if (!out.includes(m[2])) out.push(m[2]);
+  for (const m of String(text || "").matchAll(KO_EN)) if (!out.includes(m[1])) out.push(m[1]);
   return out.slice(0, 20);
 }
 const SCREENS = /<(group-chat|peek-view)\b([^>]*)>([\s\S]*?)<\/\1>/gi;
@@ -165,8 +172,27 @@ export function artOf(rules) {
   }
   return out;
 }
+// ===== 시즌마다 다른 사진 =====
+// [[SH_줄리안:연회]]처럼 이름 앞에 머리글자를 붙인 사진 묶음이 있다. 지금 카드가 쓰는 묶음만 골라, 머리글자를 떼고 보통 사진처럼 쓴다
+const PRE = /\[\[\s*([A-Z][A-Z0-9]{0,5}_)[가-힣]/, prefixes = new Map();
+export function withSet(rules, pre) {
+  const mine = [], plainOnes = [];
+  for (const x of rules || []) {
+    const m = /^\\\[\\\[([A-Z][A-Z0-9]{0,5}_)([가-힣]{1,10})(?:\[ \]\*|\\s\*)?:(?:\[ \]\*|\\s\*)?([^\\\]\[]{1,20})/.exec(String(x?.find_regex || ""));
+    if (!m) { plainOnes.push(x); continue; }
+    if (m[1] !== pre) continue; const who = m[2], tag = m[3].trim();
+    mine.push({ ...x, name: `${who} ${tag}`, find_regex: `\\[\\[${who}:[ ]*${tag}\\]\\]`, replace_string: String(x.replace_string || "").replace(/^!\[[^\]]*\]/, `![${who}]`) });
+  }
+  return mine.length ? [...mine, ...plainOnes.filter((x) => /프로필/.test(String(x?.name || "")))] : plainOnes;
+}
+async function prefixOf(userId, chatId) {
+  const key = `${userId}:${chatId}`, old = prefixes.get(key); if (old && Date.now() - old.at < 60000) return old.v; let v = "";
+  try { const b = await spindle.assemble({ chatId, generationType: "quiet", blocks: [block("prompt", { content: "{{charPrompt}}" })] }, userId); v = PRE.exec((b?.messages || []).map((m) => (typeof m.content === "string" ? m.content : "")).join("\n"))?.[1] || ""; } catch { /* 대화에서 찾는다 */ }
+  if (!v) try { for (const m of [...(await spindle.chat.getMessages(chatId, { tail: 30 }))].reverse()) if ((v = PRE.exec(String(m.content || ""))?.[1] || "")) break; } catch { /* 머리글자 없이 쓴다 */ }
+  prefixes.set(key, { at: Date.now(), v }); return v;
+}
 async function artMap(userId, chatId, characterId) {
-  try { return artOf(await spindle.regex_scripts.getActive({ target: "display", chatId: chatId || undefined, characterId: characterId || undefined, userId })); } catch { return {}; }
+  try { return artOf(withSet(await spindle.regex_scripts.getActive({ target: "display", chatId: chatId || undefined, characterId: characterId || undefined, userId }), chatId ? await prefixOf(userId, chatId) : "")); } catch { return {}; }
 }
 // 지금 이야기에 나오는 사람 그림만 고른다. 다른 작품의 그림이 섞이지 않게 한다.
 export const artList = (map, text) => Object.keys(map).filter((k) => !/:프로필/.test(k) && text.includes(k.split(":")[0])).join(", ");
@@ -232,7 +258,7 @@ async function make(userId, chatId, characterId, id, who, before) {
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 150000);
   try {
     const res = await phGen(userId, chatId, { signal: controller.signal, parameters: { max_tokens: 6000 }, messages: [
-      { role: "system", content: `[작품 설정]\n${setting}\n\n[지금 할 일]\n너는 지금 소설을 쓰지 않는다. 몰래 들여다본 화면 하나만 그대로 옮겨 적는다.\n${target}\n${(await whatOf(userId, id)).replaceAll("{{user}}", me)}\n- 겉으로는 절대 말하지 않을 것이 새어 나와야 재미있다. 최근 장면과 이어 쓰고, 본인이 보거나 들은 것만 나온다. ${me}의 속마음은 모른다.\n- 설정과 어긋나는 과거, 새로운 큰 사건, 고백, 사귀는 관계를 만들지 않는다.\n- 표시 밖에는 아무것도 쓰지 않는다. 지문, 인사, 상태창도 쓰지 않는다. 괄호 안 설명은 옮겨 적지 않는다.\n\n${formOf(id, artList(map, `${setting}\n${scene}`))}` },
+      { role: "system", content: `[작품 설정]\n${setting}\n\n[지금 할 일]\n너는 지금 소설을 쓰지 않는다. 몰래 들여다본 화면 하나만 그대로 옮겨 적는다.\n${target}\n${(await whatOf(userId, id)).replaceAll("{{user}}", me)}\n- 겉으로는 절대 말하지 않을 것이 새어 나와야 재미있다. 최근 장면과 이어 쓰고, 본인이 보거나 들은 것만 나온다. ${me}의 속마음은 모른다. 인물의 나이, 직업, 사는 곳은 [작품 설정]에 적힌 지금을 따른다. 학생이라고 적혀 있지 않으면 수업, 시험, 기숙사, 캠퍼스 이야기를 하지 않는다.\n- 설정과 어긋나는 과거, 새로운 큰 사건, 고백, 사귀는 관계를 만들지 않는다.\n- 표시 밖에는 아무것도 쓰지 않는다. 지문, 인사, 상태창도 쓰지 않는다. 괄호 안 설명은 옮겨 적지 않는다.\n\n${formOf(id, artList(map, `${setting}\n${scene}`))}` },
       { role: "user", content: `[최근 장면]\n${scene || "(아직 없음)"}${seen ? `\n\n[지난번에 본 내용. 되풀이하지 않는다]\n${seen}` : ""}\n\n화면만 쓴다.` },
     ] });
     const got = tidy(res?.content, id, en[who] || who);
@@ -344,7 +370,7 @@ async function sendHome(userId, chatId, here) {
   spindle.sendToFrontend({ type: "ph_home", chatId, now: h.now, at: h.at, plans: h.plans, sub: top?.sub || (red.feed || [])[0]?.sub || "", feed, open: red.open || {}, busy: rjobs(userId, chatId), spent: spent.get(`${userId}|${chatId}`) || null, conn: (await read(userId, PREFS, {})).conn || "", links: await linksOf(userId) }, userId, here);
 }
 const num = (v) => { const m = /([\d.,]+)\s*([kKmM천만]?)/.exec(String(v || "")); if (!m) return 0; const n = parseFloat(m[1].replace(/,/g, "")) || 0; return Math.round(n * ({ k: 1e3, K: 1e3, m: 1e6, M: 1e6, 천: 1e3, 만: 1e4 }[m[2]] || 1)); };
-const user1 = (v) => String(v || "").trim().replace(/^\/?u\//, "").replace(/[^\w가-힣.-]/g, "").slice(0, 30) || "bsu_student";
+const user1 = (v) => String(v || "").trim().replace(/^\/?u\//, "").replace(/[^\w가-힣.-]/g, "").slice(0, 30) || "late_scroller";
 export function parsePost(raw) {
   const out = { by: "", ago: "", up: 0, n: 0, body: null, c: [] };
   for (const l of String(raw || "").replace(/<think[\s\S]*?<\/think\w*>/gi, "").split("\n").map((v) => v.trim())) {
@@ -360,8 +386,8 @@ export function parseFeed(raw, sub) {
   for (const l of String(raw || "").replace(/<think[\s\S]*?<\/think\w*>/gi, "").split("\n")) { const m = /^\s*P\s+([^|]{1,40}?)\s*\|\s*([^|]{1,16}?)\s*\|\s*([^|]{1,10}?)\s*\|\s*([^|]{1,10}?)\s*\|\s*([\s\S]+)$/.exec(l); if (m) { const t = pair(m[5]); if (t.text) out.push({ sub, title: t.text, ko: t.ko, by: user1(m[1]), ago: m[2].trim(), up: num(m[3]), n: num(m[4]) }); } }
   return out.slice(0, 8);
 }
-const REDDIT = `- 글쓴이와 댓글은 모두 이 학교의 익명 학생이다. 직접 봤거나, 소문으로 들었거나, 이미 퍼진 사진과 영상으로 아는 것만 쓴다. 인물의 속마음, 둘만 있던 자리, 휴대폰 내용은 모른다. 모르는 건 추측으로만 쓴다.
-- 작품 설정에서 학교의 유명인으로 나오는 사람 이야기는 모두가 지켜본다. 올라오자마자 댓글이 수백 개 붙는다. 평범한 글은 추천과 댓글이 훨씬 적다.
+const REDDIT = `- 글쓴이와 댓글은 그 게시판에 있을 법한 익명 이용자다. 학교 게시판이면 재학생이고, 도시, 스포츠, 연예, 직장 게시판이면 나이와 직업이 제각각인 보통 사람이다. 학교 게시판이 아니면 수업, 기숙사, 학식, 캠퍼스 이야기를 쓰지 않는다. [작품 설정]의 연도를 따른다. 직접 봤거나, 소문으로 들었거나, 이미 퍼진 사진과 영상으로 아는 것만 쓴다. 인물의 속마음, 둘만 있던 자리, 휴대폰 내용은 모른다. 모르는 건 추측으로만 쓴다.
+- 작품 설정에서 유명인으로 나오는 사람 이야기는 모두가 지켜본다. 올라오자마자 댓글이 수백 개 붙는다. 평범한 글은 추천과 댓글이 훨씬 적다.
 - 말투가 저마다 다르다. 짧은 한마디, 농담, 의심, 반박, 상관없는 소리가 섞인다. 같은 농담을 되풀이하지 않는다.
 - 이야기에 없는 큰 사건이나 과거를 사실처럼 만들지 않는다. 누구의 사적인 연락처나 주소를 적지 않는다.
 - 전부 영어로 쓰고 || 뒤에 자연스러운 한국어 뜻을 꼭 붙인다.`;
@@ -370,19 +396,19 @@ async function ask(userId, chatId, job, form, said, max = 6000) {
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 150000);
   try {
     const res = await phGen(userId, chatId, { signal: controller.signal, parameters: { max_tokens: max }, messages: [
-      { role: "system", content: `[작품 설정]\n${`${persona ? `[${me}]\n${persona}\n\n` : ""}${card}`.slice(0, 24000)}\n\n[지금 할 일]\n너는 지금 소설을 쓰지 않는다. 휴대폰에 뜬 학교 게시판 화면만 그대로 옮겨 적는다.\n${job}\n${REDDIT}\n${now ? `- 지금은 ${now.date} ${now.time}이다.\n` : ""}- 정해진 형식 밖에는 아무것도 쓰지 않는다. 지문, 인사, 상태창, 코드 블록을 쓰지 않는다.\n\n[형식]\n${form}` },
-      { role: "user", content: `[최근 장면. 학생들이 다 아는 것이 아니다]\n${recentScene(messages, me, 12000) || "(아직 없음)"}${said ? `\n\n${said}` : ""}\n\n형식대로만 쓴다.` },
+      { role: "system", content: `[작품 설정]\n${`${persona ? `[${me}]\n${persona}\n\n` : ""}${card}`.slice(0, 24000)}\n\n[지금 할 일]\n너는 지금 소설을 쓰지 않는다. 휴대폰에 뜬 게시판 화면만 그대로 옮겨 적는다.\n${job}\n${REDDIT}\n${now ? `- 지금은 ${now.date} ${now.time}이다.\n` : ""}- 정해진 형식 밖에는 아무것도 쓰지 않는다. 지문, 인사, 상태창, 코드 블록을 쓰지 않는다.\n\n[형식]\n${form}` },
+      { role: "user", content: `[최근 장면. 게시판 사람들이 다 아는 것이 아니다]\n${recentScene(messages, me, 12000) || "(아직 없음)"}${said ? `\n\n${said}` : ""}\n\n형식대로만 쓴다.` },
     ] });
     return String(res?.content || "");
   } finally { clearTimeout(timer); }
 }
 const EMPTY = "글이 비어 있어요. 한 번 더 눌러 주세요.";
 async function reddit(msg, userId, chatId) {
-  const load = async () => ({ feed: [], open: {}, ...(await read(userId, redFile(chatId), {})) }), sub = okName(msg.sub) || "r/BSU";
+  const load = async () => ({ feed: [], open: {}, ...(await read(userId, redFile(chatId), {})) }), sub = okName(msg.sub) || (await homeOf(userId, chatId)).posts[0]?.sub || "r/all";
   const keep = async (title, post) => { const r = await load(), o = Object.entries({ ...r.open, [title]: post }); await write(userId, redFile(chatId), { ...r, open: Object.fromEntries(o.slice(-40)) }); };
   if (msg.type === "ph_rfeed") {
     const h = await homeOf(userId, chatId), r = await load(), had = [...h.posts, ...r.feed].slice(0, 24).map((p) => `- ${p.title}`).join("\n");
-    const got = parseFeed(await ask(userId, chatId, `${sub}에 방금 올라온 새 글 제목 5개를 쓴다. 두세 개는 최근 장면을 본 학생이 올린 글, 나머지는 기숙사, 수업, 학식, 팀 이야기 같은 평범한 학교생활 글이다. 소설 문장이나 뉴스 제목처럼 쓰지 않고 학생이 대충 친 제목으로 쓴다.`, "P 아이디 | 올라온 지 (3m, 1h) | 추천 수 | 댓글 수 | 영어 제목 || 한국어 뜻", had ? `[이미 올라온 글. 되풀이하지 않는다]\n${had}` : ""), sub);
+    const got = parseFeed(await ask(userId, chatId, `${sub}에 방금 올라온 새 글 제목 5개를 쓴다. 두세 개는 최근 장면을 밖에서 봤거나 소문을 들은 사람이 올린 글, 나머지는 이 게시판에 늘 올라올 만한 평범한 글이다. 소설 문장이나 뉴스 제목처럼 쓰지 않고 사람이 대충 친 제목으로 쓴다.`, "P 아이디 | 올라온 지 (3m, 1h) | 추천 수 | 댓글 수 | 영어 제목 || 한국어 뜻", had ? `[이미 올라온 글. 되풀이하지 않는다]\n${had}` : ""), sub);
     if (!got.length) throw new Error(EMPTY);
     const now = await load(), t = new Set(got.map((p) => p.title)); await write(userId, redFile(chatId), { ...now, feed: [...got, ...now.feed.filter((p) => !t.has(p.title))].slice(0, 40) }); return;
   }
@@ -391,11 +417,11 @@ async function reddit(msg, userId, chatId) {
     if (old && !msg.again) return;
     const got = parsePost(await ask(userId, chatId, `${sub}에 올라온 글 하나를 연다. 제목은 "${title}"이다. 본문 한두 문장과 댓글 10개쯤을 쓴다. 답글도 서너 개 섞는다. 댓글이 달린 지 얼마나 됐는지는 글이 올라온 시간보다 짧아야 한다.${info ? ` 글쓴이는 ${info.by}, 올라온 지 ${info.ago}, 추천 ${info.up}, 댓글 ${info.n}개다.` : ""}`, "@BY 아이디\n@AGO 올라온 지 (14m)\n@UP 추천 수\n@N 전체 댓글 수\n@BODY 영어 본문 || 한국어 뜻\nC 아이디 | 2m | 추천 수 | 영어 댓글 || 한국어 뜻\nR 아이디 | 1m | 추천 수 | 바로 위 댓글에 단 영어 답글 || 한국어 뜻"));
     if (!got.c.length) throw new Error(EMPTY);
-    return keep(title, { ...got, by: info?.by || got.by || "bsu_student", ago: info?.ago || got.ago, up: info?.up || got.up, n: Math.max(got.n, info?.n || 0, got.c.length) });
+    return keep(title, { ...got, by: info?.by || got.by || "late_scroller", ago: info?.ago || got.ago, up: info?.up || got.up, n: Math.max(got.n, info?.n || 0, got.c.length) });
   }
   const text = String(msg.text || "").trim().slice(0, 600); if (!old || !text) return; // ph_rsay: 내가 단 댓글
   const mine = { u: "you", ago: "now", up: 1, text, ko: "", me: true }; await keep(title, { ...old, n: old.n + 1, c: [mine, ...old.c] });
-  const got = parsePost(await ask(userId, chatId, `"${title}" 글에 사용자가 익명으로 댓글을 달았다. 그 댓글에 다른 학생들이 단 답글 2개에서 4개를 쓴다. 학생들은 이 댓글을 누가 썼는지 모른다.`, "R 아이디 | now | 추천 수 | 영어 답글 || 한국어 뜻", `[글]\n${title}\n${old.body?.text || ""}\n\n[다른 댓글]\n${old.c.slice(0, 12).map((c) => `- ${c.me ? "(사용자) " : ""}${c.text}`).join("\n")}\n\n[사용자가 방금 단 댓글]\n${text}`, 3000).then((t) => `C x | now | 1 | x\n${t.replace(/^\s*C\s/gm, "R ")}`)).c.slice(1, 6);
+  const got = parsePost(await ask(userId, chatId, `"${title}" 글에 사용자가 익명으로 댓글을 달았다. 그 댓글에 다른 이용자들이 단 답글 2개에서 4개를 쓴다. 아무도 이 댓글을 누가 썼는지 모른다.`, "R 아이디 | now | 추천 수 | 영어 답글 || 한국어 뜻", `[글]\n${title}\n${old.body?.text || ""}\n\n[다른 댓글]\n${old.c.slice(0, 12).map((c) => `- ${c.me ? "(사용자) " : ""}${c.text}`).join("\n")}\n\n[사용자가 방금 단 댓글]\n${text}`, 3000).then((t) => `C x | now | 1 | x\n${t.replace(/^\s*C\s/gm, "R ")}`)).c.slice(1, 6);
   const after = (await load()).open[title] || old, i = after.c.findIndex((c) => c.me && c.text === text); if (i < 0) return;
   await keep(title, { ...after, n: after.n + got.length, c: [...after.c.slice(0, i + 1), ...got.map((c) => ({ ...c, re: true })), ...after.c.slice(i + 1)] });
 }
