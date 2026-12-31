@@ -296,7 +296,9 @@ async function handle(msg, userId, sessionId) {
   }
   if (msg.type === "ph_art") {
     const all = await artMap(userId, chatId, characterId), map = {};
-    for (const k of (Array.isArray(msg.keys) ? msg.keys : []).slice(0, 40).map(String)) if (Object.hasOwn(all, k)) map[k] = all[k];
+    for (const k of (Array.isArray(msg.keys) ? msg.keys : []).slice(0, 40).map(String)) { // 프로필 사진이 없으면 그 인물의 다른 사진을 쓴다
+      const who = /^(.+):프로필$/.exec(k)?.[1], hit = Object.hasOwn(all, k) ? k : who && (Object.keys(all).find((x) => x.startsWith(`${who}:기본`)) || Object.keys(all).find((x) => x.startsWith(`${who}:`))); if (hit) map[k] = all[hit];
+    }
     return spindle.sendToFrontend({ type: "ph_art", chatId, map }, userId, here);
   }
   if (msg.type === "ph_ko") { await write(userId, PREFS, { ...(await read(userId, PREFS, {})), ko: msg.on === true }); return; }
