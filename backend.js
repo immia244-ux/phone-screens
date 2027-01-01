@@ -174,7 +174,7 @@ export function artOf(rules) {
 }
 // ===== 시즌마다 다른 사진 =====
 // [[SH_줄리안:연회]]처럼 이름 앞에 머리글자를 붙인 사진 묶음이 있다. 지금 카드가 쓰는 묶음만 골라, 머리글자를 떼고 보통 사진처럼 쓴다
-const PRE = /\[\[\s*([A-Z][A-Z0-9]{0,5}_)[가-힣]/, prefixes = new Map();
+const PRE = /\[\[\s*(?!P_)([A-Z][A-Z0-9]{0,5}_)[가-힣]/, prefixes = new Map();
 export function withSet(rules, pre) {
   const mine = [], plainOnes = [];
   for (const x of rules || []) {
@@ -266,13 +266,47 @@ async function make(userId, chatId, characterId, id, who, before) {
     return got;
   } finally { clearTimeout(timer); }
 }
+// 페르소나가 영어 이름(Vivienne)인데 본편은 한글(비비안)로 쓰는 방이 많다. 페르소나 글에 적힌 한글 이름과 소리로 같은 사람인지 본다
+const CHO = ["k", "k", "n", "t", "t", "l", "m", "p", "p", "s", "s", "", "c", "c", "c", "k", "t", "p", "h"], JONG = { 1: "k", 2: "k", 4: "n", 7: "t", 8: "l", 16: "m", 17: "p", 19: "t", 21: "n", 22: "c", 24: "k", 25: "t", 26: "p" };
+const VOW = "aeaeeeeeoaeoouoeuu-ei"; // 가운뎃소리의 대표 모음. ㅡ는 덧붙은 소리라 뺀다
+const koSound = (w) => {
+  let c = "", v = "";
+  for (const ch of w) { const x = ch.charCodeAt(0) - 0xac00; if (x < 0 || x > 11171) continue; c += CHO[Math.floor(x / 588)]; v += VOW[Math.floor(x / 28) % 21]; c += JONG[x % 28] || ""; }
+  return { c: c.replace(/(.)\1+/g, "$1"), v: v.replace(/-/g, "") };
+};
+const enSound = (w) => {
+  const s = String(w).toLowerCase().replace(/[^a-z]/g, "").replace(/ph/g, "f").replace(/ck/g, "k").replace(/h$/, "").replace(/c(?=[eiy])/g, "s").replace(/ch|sh|j|g(?=[ei])|z/g, "J").replace(/[cqg]/g, "k").replace(/x/g, "ks").replace(/[bfv]/g, "p").replace(/[dth]{2}|d/g, "t").replace(/r/g, "l").replace(/[wy]/g, "");
+  return { c: s.replace(/[aeiou]/g, "").replace(/J/g, "c").replace(/(.)\1+/g, "$1"), v: s.replace(/[^aeiou]+/g, " ").trim().split(" ").map((x) => x[0]).join("") };
+};
+function soundsLike(ko, en) {
+  if (!/^[가-힣]{2,6}$/.test(ko) || !/^[A-Za-z'’-]{3,20}$/.test(en)) return false; const a = koSound(ko), b = enSound(en);
+  return a.c.length > 1 && a.c === b.c && a.v[0] === b.v[0] && Math.abs(a.v.length - b.v.length) < 2;
+}
+function meTest(me, persona, known) {
+  const head = String(me || "").trim().split(/\s+/)[0], low = (v) => String(v || "").trim().split(/\s+/)[0].toLowerCase(), skip = new Set((known || []).map(low)), alias = new Set(), memo = new Map(), t = String(persona || "").slice(0, 6000);
+  if (head.length > 1) {
+    const f = head.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), end = "(?![A-Za-z가-힣])";
+    if (/^[A-Za-z]/.test(head)) {
+      for (const re of [new RegExp(`([가-힣]{2,6})(?:[ \\t]+[가-힣]{1,10}){0,2}[ \\t]*[(（/|][ \\t]*${f}${end}`, "i"), new RegExp(`(?<![A-Za-z])${f}(?:[ \\t]+[A-Za-z.'’-]+){0,4}[ \\t]*[(（/|][ \\t]*([가-힣]{2,6})`, "i"), /^[ \t>*#-]*(?:이름|성명|Name)\**[ \t]*[:：]\**[ \t]*([가-힣]{2,6})/im]) { const m = re.exec(t); if (m) alias.add(m[1]); }
+    } else { const m = new RegExp(`${f}[가-힣 \\t]{0,20}[(（/|][ \\t]*([A-Z][A-Za-z'’-]{1,19})`).exec(t); if (m) alias.add(m[1].toLowerCase()); }
+  }
+  return (n) => {
+    const k = low(n); if (!k || !head) return false; if (k === head.toLowerCase()) return true; if (memo.has(k)) return memo.get(k);
+    const v = !skip.has(k) && (alias.has(k) || (/[가-힣]/.test(head) !== /[가-힣]/.test(k) && (/[가-힣]/.test(k) ? soundsLike(k, head) : soundsLike(head, k)))); memo.set(k, v); return v;
+  };
+}
+// 이름 없는 단역. 주요 인물을 못 찾는 작품에서도 목록에 올리지 않는다
+const PASSING = /^(?:(?:[가-힣]{1,6}[ \t])?(?:바텐더|바리스타|웨이터|웨이트리스|종업원|점원|직원|기사|운전기사|택시 ?기사|경호원|보안요원|경비|경비원|비서|집사|하녀|시녀|시종|간호사|의사|매니저|호스트|발렛|배달원|집주인|이웃|교수|조교|심판|기자|사회자|안내원|승무원|손님|행인|남자|여자|남학생|여학생|학생|선배|후배|친구|아이|소년|소녀|노인|아저씨|아주머니|할머니|할아버지|엄마|아빠|어머니|아버지|오빠|언니|누나|형|동생|bartender|waiter|waitress|clerk|driver|guard|nurse|cashier|valet|barista|host|hostess|man|woman|stranger))[ \t]*[0-9A-Za-z]?$/i;
 async function open(userId, chatId, characterId) {
   let people = [], en = {}, need = false;
   try {
-    const { me, char, card } = await readCard(userId, chatId), messages = await spindle.chat.getMessages(chatId, { tail: 60 }).catch(() => []);
+    const { me, char, card, persona } = await readCard(userId, chatId), messages = await spindle.chat.getMessages(chatId, { tail: 60 }).catch(() => []);
     en = english(card);
+    const isMe = meTest(me, persona, [...cast(card), ...Object.keys(en)]);
     people = cast(card).filter((n) => !same(n, me));
-    for (const n of speakers(messages, me)) { const k = Object.keys(en).find((x) => flat(en[x]) === flat(n)) || n; if (!people.some((x) => same(x, k))) people.push(k); }
+    // 주요 인물이 있으면 그 사람들과, 사진이 있거나 이미 화면을 만들어 둔 사람만 올린다
+    const few = people.length > 1, known = few ? [...Object.keys(await artMap(userId, chatId, characterId)).map((k) => k.split(":")[0]), ...Object.keys(await read(userId, peekFile(chatId), {}))] : [], ok = (n) => (few ? known.some((x) => x && same(x, n)) : !PASSING.test(n));
+    for (const n of speakers(messages, me)) { const k = Object.keys(en).find((x) => flat(en[x]) === flat(n)) || n; if (!isMe(k) && ok(k) && !people.some((x) => same(x, k))) people.push(k); }
     if (!people.length && char && !same(char, me)) people.push(char);
   } catch (e) { need = /permission/i.test(String(e?.message)); console.warn("[폰 화면] 카드를 읽지 못함", e); }
   await sendState(userId, chatId, { people: people.slice(0, 24), en, need, defaults: Object.fromEntries(Object.entries(APPS).map(([k, v]) => [k, v.what])) });
